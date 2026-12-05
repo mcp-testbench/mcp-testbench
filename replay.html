@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Tool-Call Replay -- Replay Recorded Tool Calls Against an MCP Server | mcp-testbench</title>
+<meta name="description" content="Replay recorded MCP tool calls with mcp-testbench: a JSONL file of tools/call requests with expectations on text, errors, structuredContent and JSON paths, replayed against a live MCP server over stdio or HTTP, in tests and CI.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Tool-call replay</h1>
+    <p>Record the calls your agents make. Replay them against every new version of the server.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>The replay file</h2>
+<p>One JSON object per line -- the tool, its arguments, and what the result
+must look like:</p>
+<pre><code>{{"tool": "echo", "arguments": {{"text": "hi"}}, "expect": {{"contains": "hi"}}}}
+{{"tool": "add", "arguments": {{"a": 2, "b": 3}}, "expect": {{"text": "5"}}}}
+{{"tool": "boom", "arguments": {{}}, "expect": {{"is_error": true}}}}
+{{"tool": "add", "arguments": {{"a": 2, "b": 3}}, "expect": {{"structured": {{"result": 5}}}}}}
+{{"tool": "add", "arguments": {{"a": 2, "b": 3}}, "expect": {{"json_path": {{"result": 5}}}}}}</code></pre>
+
+<h2>Expectations</h2>
+<table>
+<tr><th><code>expect</code> key</th><th>Asserts</th></tr>
+<tr><td><code>contains</code> / <code>text</code></td><td>the text result contains / equals the value</td></tr>
+<tr><td><code>is_error</code></td><td>the call's <code>isError</code> flag</td></tr>
+<tr><td><code>structured</code></td><td>deep-subset match against <code>structuredContent</code> (nested dicts subset-match recursively, lists match element-for-element, extra actual keys are ignored)</td></tr>
+<tr><td><code>json_path</code></td><td>dotted path -&gt; expected value, resolved against <code>structuredContent</code> when present, else the whole result</td></tr>
+</table>
+<p>With no <code>expect</code>, a call passes if it does not error.</p>
+
+<h2>Running replay</h2>
+<pre><code>mcp-testbench replay calls.jsonl -- python my_server.py
+mcp-testbench replay calls.jsonl --url http://localhost:8000/mcp</code></pre>
+<p>Replay prints PASS/FAIL per call and exits 1 if any call fails, so it
+gates <a href="mcp-ci.html">CI</a> like the other commands. Replay needs a
+live server -- it is the one mode that cannot run from an offline
+definition, because it actually calls tools.</p>
+
+<h2>Replay vs snapshot testing</h2>
+<p><a href="snapshot-testing.html">Snapshots</a> prove the contract did not
+change. Replay proves the behaviour did not change: same calls, same
+expected results, new server version. Serious MCP test suites run both --
+and until mcp-testbench, no Python MCP testing package shipped recorded
+tool-call replay at all (see the <a href="comparison.html">comparison</a>).</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

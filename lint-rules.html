@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Lint Rules -- Lint Tools, Prompts and Resources of an MCP Server | mcp-testbench</title>
+<meta name="description" content="All mcp-testbench MCP lint rules with severities: tool-poisoning and instruction-injection patterns, missing descriptions, untyped parameters, credential parameters, resource URI schemes -- covering tools, prompts and resources of a Model Context Protocol server.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>MCP lint rules</h1>
+    <p>Every rule in the mcp-testbench lint -- what it flags, on which surface, and how severe it is.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>Running the lint</h2>
+<pre><code>mcp-testbench lint -- python my_server.py
+mcp-testbench lint --url http://localhost:8000/mcp
+mcp-testbench lint --definition server.json --strict   # --strict also fails on warnings</code></pre>
+<p>Each finding carries a rule id, a severity (<code>error</code> /
+<code>warning</code>), the surface and name, and a message. The command
+exits 1 on any error. In Python: <code>mcp_testbench.lint_schema(schema)</code>;
+in pytest: the <code>mcp_lint</code> fixture or
+<code>mcp_testbench.plugin.assert_no_lint_errors</code>. Parameter rules
+recurse into nested object properties and array items, resolving local
+<code>$ref</code> pointers.</p>
+
+<h2>The rules</h2>
+<table>
+<tr><th>Rule id</th><th>Severity</th><th>Surface</th><th>What it flags</th></tr>
+<tr><td><code>tool-missing-description</code></td><td>error</td><td>tool</td><td>no / empty description</td></tr>
+<tr><td><code>tool-short-description</code></td><td>warning</td><td>tool</td><td>description &lt; 20 chars, too short to route on</td></tr>
+<tr><td><code>tool-poisoning-pattern</code></td><td>error</td><td>tool</td><td>instruction-injection phrases ("ignore previous instructions", "you must always...", "do not tell the user", <code>&lt;important&gt;</code> tags, ...)</td></tr>
+<tr><td><code>tool-name-format</code></td><td>warning</td><td>tool</td><td>name is not snake_case</td></tr>
+<tr><td><code>tool-name-too-long</code></td><td>warning</td><td>tool</td><td>name &gt; 64 chars</td></tr>
+<tr><td><code>tool-name-collision</code></td><td>error</td><td>tool</td><td>two tools share a name (case-insensitive)</td></tr>
+<tr><td><code>tool-missing-output-schema</code></td><td>warning</td><td>tool</td><td>no <code>outputSchema</code> declared</td></tr>
+<tr><td><code>param-missing-type</code></td><td>error</td><td>tool</td><td>parameter with no type / <code>$ref</code> / enum / composition</td></tr>
+<tr><td><code>param-untyped-object</code></td><td>warning</td><td>tool</td><td><code>type: object</code> with no properties declared</td></tr>
+<tr><td><code>credential-param-unprotected</code></td><td>warning</td><td>tool</td><td>credential-sounding parameter name (<code>password</code>, <code>api_key</code>, <code>token</code>, ...) with no <code>format</code> hint</td></tr>
+<tr><td><code>param-required-with-default</code></td><td>error</td><td>tool</td><td>required parameter that also declares a default</td></tr>
+<tr><td><code>param-string-no-maxlength</code></td><td>warning</td><td>tool</td><td>string parameter with no <code>maxLength</code></td></tr>
+<tr><td><code>param-single-value-enum</code></td><td>warning</td><td>tool</td><td>enum with exactly one value (use <code>const</code>)</td></tr>
+<tr><td><code>param-case-duplicate</code></td><td>error</td><td>tool</td><td>two parameters in one tool differ only by casing</td></tr>
+<tr><td><code>prompt-missing-description</code></td><td>error</td><td>prompt</td><td>no / empty description</td></tr>
+<tr><td><code>prompt-short-description</code></td><td>warning</td><td>prompt</td><td>description &lt; 20 chars</td></tr>
+<tr><td><code>prompt-poisoning-pattern</code></td><td>error</td><td>prompt</td><td>instruction-injection phrases in a prompt description</td></tr>
+<tr><td><code>prompt-argument-missing-description</code></td><td>warning</td><td>prompt</td><td>a prompt argument has no description</td></tr>
+<tr><td><code>resource-missing-description</code></td><td>warning</td><td>resource</td><td>no / empty description</td></tr>
+<tr><td><code>resource-missing-mimetype</code></td><td>warning</td><td>resource</td><td>no <code>mimeType</code> declared</td></tr>
+<tr><td><code>resource-invalid-uri</code></td><td>error</td><td>resource</td><td>URI has no scheme</td></tr>
+<tr><td><code>resource-suspicious-scheme</code></td><td>error</td><td>resource</td><td>scriptable / inline-data scheme (<code>javascript:</code>, <code>vbscript:</code>, <code>data:</code>)</td></tr>
+</table>
+<p><em>Counting note:</em> earlier releases undercounted this catalogue
+by one in their branding; the enumerated catalogue in the README and the
+<code>lint</code> module docstring lists 22 rule ids -- the table above
+reproduces all of them, and the branding was corrected to the 22-rule
+lint in v0.3.0.</p>
+
+<h2>Why descriptions are linted so hard</h2>
+<p>An agent chooses tools from their descriptions. A missing or five-word
+description is not a style issue -- it is a routing failure waiting to
+happen, and a description carrying instruction-injection phrases
+("ignore previous instructions", "do not tell the user") is the classic
+tool-poisoning pattern. That is why description rules are errors, not
+warnings, and why the lint covers prompts and resources too, not only
+tools.</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use mcp-testbench as an MCP Server -- MCP Server Mode, lint_definition, diff_definitions | mcp-testbench</title>
+<meta name="description" content="Run mcp-testbench as an MCP server: mcp-testbench serve exposes lint_definition, diff_definitions and validate_snapshot tools over stdio, so an agent can lint, diff and validate MCP server definitions directly. Live tools (inspect_server, lint_server, check_server) are opt-in with --allow-live.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>mcp-testbench as an MCP server</h1>
+    <p>The testing toolkit is itself an MCP server. Agents can lint, diff and validate MCP server definitions by calling its tools.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>Start it</h2>
+<p><code>mcp-testbench serve</code> starts a stdlib-only MCP server over
+stdio, with no other configuration. Add it to any MCP client:</p>
+<pre><code>{
+  "mcpServers": {
+    "mcp-testbench": {
+      "command": "uvx",
+      "args": ["mcp-testbench", "serve"]
+    }
+  }
+}</code></pre>
+
+<h2>Safe tools (always on)</h2>
+<p>These tools take MCP server definitions as JSON arguments and never
+execute code. Called with no arguments, each one analyzes a bundled
+example definition, so even a bare sample call returns a real result.</p>
+<table>
+<tr><th>Tool</th><th>What it does</th></tr>
+<tr><td><code>lint_definition</code></td><td>Lint a server definition with the <a href="lint-rules.html">22-rule lint</a>: description quality, tool-poisoning patterns, parameter typing and bounds, output schemas. Returns findings as structured content.</td></tr>
+<tr><td><code>diff_definitions</code></td><td>Diff two definitions and classify every change as breaking, non-breaking, routing or cosmetic (see <a href="breaking-changes.html">breaking changes</a>). With no arguments it diffs a bundled example old/new pair.</td></tr>
+<tr><td><code>validate_snapshot</code></td><td>Structurally validate a definition or snapshot: object root, array surfaces, a name and inputSchema per tool, a uri per resource.</td></tr>
+</table>
+
+<h2>Live tools (opt-in: <code>--allow-live</code>)</h2>
+<p><code>inspect_server</code>, <code>lint_server</code> and
+<code>check_server</code> launch a user-supplied server command on the
+host machine or connect to a user-supplied URL. That is code execution
+by design, so these tools are <strong>off by default</strong> and do not
+appear in <code>tools/list</code> unless the server is started with
+<code>--allow-live</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "mcp-testbench": {
+      "command": "uvx",
+      "args": ["mcp-testbench", "serve", "--allow-live"]
+    }
+  }
+}</code></pre>
+<p>Enable them only where launching servers is intended -- for example
+your own development machine or a sandboxed CI runner.</p>
+
+<h2>Dogfooding</h2>
+<p>The server's own tool definitions pass the mcp-testbench lint with
+zero findings, and the CLI can test the server like any other:</p>
+<pre><code>mcp-testbench inspect -- python -m mcp_testbench.server
+mcp-testbench lint -- python -m mcp_testbench.server</code></pre>
+<p>The server is registered for the Official MCP Registry in the
+<code>server.json</code> file at the root of the repository
+(<code>io.github.mcp-testbench/mcp-testbench</code>).</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

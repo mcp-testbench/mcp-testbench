@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Snapshot Testing -- Schema Snapshots for MCP Servers | mcp-testbench</title>
+<meta name="description" content="Snapshot testing for MCP servers: capture a schema snapshot of an MCP server's tools, prompts and resources, commit it, and diff every change against it in CI with breaking-change classification -- mcp-testbench snapshot and check.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Snapshot testing for MCP servers</h1>
+    <p>Record the contract once. Diff every change against it, forever.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>What a snapshot is</h2>
+<p>A snapshot is the normalized JSON schema of everything an MCP server
+publishes: its tools (with input and output schemas), prompts (with
+arguments) and resources, plus the server info and protocol version from the
+handshake. It is produced from the live server -- or from an offline JSON
+definition -- and it is small, sorted and diff-friendly, so it reviews well
+in a pull request.</p>
+
+<pre><code>mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py
+git add mcp-snapshot.json &amp;&amp; git commit -m "mcp snapshot"</code></pre>
+
+<h2>Checking against the snapshot</h2>
+<pre><code>mcp-testbench check mcp-snapshot.json -- python my_server.py
+mcp-testbench check mcp-snapshot.json --url http://localhost:8000/mcp
+mcp-testbench check mcp-snapshot.json --definition server.json   # offline</code></pre>
+<p>Every difference is classified -- see
+<a href="breaking-changes.html">Breaking changes</a> for the full rules:</p>
+<table>
+<tr><th>Class</th><th>Meaning</th><th>Fails <code>check</code>?</th></tr>
+<tr><td><code>breaking</code></td><td>existing callers can break (tool removed, parameter removed, optional became required, type narrowed, ...)</td><td>yes -- exit 1</td></tr>
+<tr><td><code>non-breaking</code></td><td>additive / widening changes</td><td>no</td></tr>
+<tr><td><code>routing</code></td><td>description or annotation-hint changes -- no call breaks, but an agent may choose differently</td><td>no</td></tr>
+<tr><td><code>cosmetic</code></td><td>title changes</td><td>no</td></tr>
+</table>
+<p>Diffs are deep: local <code>$ref</code> pointers are resolved and nested
+changes are reported with dotted paths such as
+<code>tool echo.input.config.timeout</code>.</p>
+
+<h2>Updating a snapshot intentionally</h2>
+<p>When a change is deliberate, regenerate the snapshot and commit it in the
+same pull request -- the snapshot diff in the PR <em>is</em> the contract
+review:</p>
+<pre><code>mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py</code></pre>
+<p>In pytest, the <code>mcp_snapshot</code> fixture writes the snapshot on
+first run and compares on later runs; pass <code>--mcp-update-snapshots</code>
+to rewrite snapshots instead of comparing.</p>
+
+<h2>Why not just diff the source code?</h2>
+<p>Source diffs show what you edited. Schema snapshots show what your
+callers -- agents and clients -- actually see, including changes produced by
+framework upgrades, code generation, or a dependency's schema builder. That
+is the surface where <a href="breaking-changes.html">breaking changes</a>
+happen.</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Breaking Changes -- What Breaks an MCP Server's Callers | mcp-testbench</title>
+<meta name="description" content="What counts as a breaking change for an MCP server: removed tools, parameters that became required, narrowed types and enums, and why input and output schemas follow opposite rules -- the breaking-change classification used by mcp-testbench check.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Breaking changes in MCP servers</h1>
+    <p>Which schema changes break existing callers -- and which only look like they do.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>The classification</h2>
+<p><code>mcp-testbench check</code> compares a live server against a
+committed <a href="snapshot-testing.html">snapshot</a> and classifies every
+change as <code>breaking</code>, <code>non-breaking</code>,
+<code>routing</code> (descriptions and annotation hints -- behaviour may
+change, calls do not break) or <code>cosmetic</code> (titles). Only
+<code>breaking</code> fails the check.</p>
+
+<h2>Input and output schemas follow opposite rules</h2>
+<p>A change that is safe on an input schema can be breaking on an output
+schema, and vice versa. Callers <em>send</em> inputs and <em>rely on</em>
+outputs, so the direction of every rule flips:</p>
+<table>
+<tr><th>Change</th><th>Input schema</th><th>Output schema</th></tr>
+<tr><td>property removed</td><td>breaking</td><td>breaking</td></tr>
+<tr><td>property added</td><td>breaking if required, else non-breaking</td><td>non-breaking</td></tr>
+<tr><td>became required</td><td>breaking</td><td>non-breaking</td></tr>
+<tr><td>no longer required</td><td>non-breaking</td><td>breaking</td></tr>
+<tr><td>type / enum widened</td><td>non-breaking</td><td>breaking</td></tr>
+<tr><td>type / enum narrowed</td><td>breaking</td><td>non-breaking</td></tr>
+<tr><td>constraints tightened</td><td>breaking</td><td>non-breaking</td></tr>
+<tr><td>constraints loosened</td><td>non-breaking</td><td>breaking</td></tr>
+</table>
+<p>The same direction logic applies to enum changes,
+<code>additionalProperties</code>, and numeric / length constraints
+(<code>minimum</code>, <code>maxLength</code>, <code>pattern</code>, ...) at
+any nesting depth, with local <code>$ref</code> pointers resolved.</p>
+
+<h2>Examples</h2>
+<table>
+<tr><th>Change</th><th>Class</th></tr>
+<tr><td>tool <code>search</code> removed</td><td>breaking</td></tr>
+<tr><td>new optional parameter <code>limit</code></td><td>non-breaking</td></tr>
+<tr><td>parameter <code>query</code> became required</td><td>breaking</td></tr>
+<tr><td>output field <code>result.url</code> removed</td><td>breaking</td></tr>
+<tr><td>tool description rewritten</td><td>routing</td></tr>
+<tr><td><code>destructiveHint</code> flipped false -&gt; true</td><td>routing</td></tr>
+<tr><td>tool title changed</td><td>cosmetic</td></tr>
+</table>
+
+<h2>Known limits</h2>
+<p>Composition keywords (<code>anyOf</code> / <code>oneOf</code> /
+<code>allOf</code>) are not diffed branch-by-branch in v0.2; a change inside
+a composition branch that alters none of the compared keywords is not
+reported. Everything else -- tools, prompts and resources, input and output
+schemas, nested objects and arrays -- is compared recursively.</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

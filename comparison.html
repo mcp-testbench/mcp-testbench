@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Testing Tools Compared -- mcp-testbench vs MCP Inspector, mcp-contract, mcptest, pytest-mcptest</title>
+<meta name="description" content="Comparison of MCP server testing tools: mcp-testbench vs the official MCP Inspector, mcp-contract, pytest-mcp-server (mcptest) and pytest-mcptest -- replay, offline mode, snapshot diffing, lint rules, transports, pytest plugins and dependencies, compared factually.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>MCP testing tools, compared</h1>
+    <p>What each tool does, what it misses, and where mcp-testbench is the only option.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>The table</h2>
+<table>
+<tr><th>Capability</th><th>mcp-testbench</th><th>MCP Inspector</th><th>mcp-contract</th><th>mcptest (<code>pytest-mcp-server</code>)</th><th>pytest-mcptest</th></tr>
+<tr><td>Recorded tool-call replay</td><td><strong>Yes</strong></td><td>No</td><td>No (read-only, never calls tools)</td><td>No</td><td>Roadmap only, not shipped</td></tr>
+<tr><td>Offline JSON definition mode</td><td><strong>Yes</strong></td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Schema snapshot + breaking-change diff</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Lint rules</td><td><strong>22, across tools + prompts + resources</strong></td><td>None</td><td>None</td><td>15, tools-first</td><td>None</td></tr>
+<tr><td>Transports</td><td>stdio, Streamable HTTP, legacy SSE</td><td>stdio, Streamable HTTP, SSE</td><td>stdio</td><td>stdio, Streamable HTTP</td><td>stdio, Streamable HTTP, in-process</td></tr>
+<tr><td>pytest plugin</td><td>Yes</td><td>No (npm / Node UI)</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Runtime dependencies</td><td><strong>Zero (stdlib only)</strong></td><td>Node.js</td><td>--</td><td>Zero</td><td>Requires the <code>mcp</code> SDK</td></tr>
+</table>
+
+<h2>Where each tool is the right choice</h2>
+<h3>MCP Inspector (official)</h3>
+<p>The reference interactive debugger: list and call tools, read resources,
+watch raw JSON-RPC in a web UI. Use it to explore a server by hand. It has
+no pytest plugin, no snapshot, no breaking-change diff and no replay -- it
+is human-in-the-loop by design, and it needs Node in a Python CI job.</p>
+<h3>mcp-contract</h3>
+<p>Best-in-class contract diffing in its niche: direction-aware input vs
+output analysis and nested <code>$ref</code> arguments. But it is a
+read-only probe -- it never calls a tool, so there is no replay and no
+behavioural check; there is no pytest plugin and no offline definition
+mode, and prompts/resources are compared by presence (and prompt arguments)
+only.</p>
+<h3>mcptest (<code>pytest-mcp-server</code>)</h3>
+<p>A real pytest plugin with snapshots, breaking diff and a 15-rule lint,
+zero dependencies, stdio + Streamable HTTP. It has no replay, its lint and
+diff are tools-first (no lint rules for prompts/resources), and it has no
+offline definition input.</p>
+<h3>pytest-mcptest</h3>
+<p>Pytest fixtures plus a built-in conformance suite over stdio, HTTP and
+in-process servers. No snapshot diff or breaking classification, a hard
+dependency on the <code>mcp</code> SDK 2.x, and record/replay exists only
+as a v0.2 roadmap item.</p>
+<h3>FastMCP's in-memory Client</h3>
+<p>Not a contract tester at all, but worth naming: millisecond in-process
+tests for FastMCP tool logic. It requires the server object in-process and
+cannot black-box a Node, Go or other-framework server. mcp-testbench is
+the complementary contract layer -- see
+<a href="fastmcp-testing.html">FastMCP testing</a>.</p>
+
+<h2>The gap mcp-testbench fills</h2>
+<p>No other Python package combines schema snapshot + classified
+breaking-change diff + recorded tool-call replay + offline JSON definitions
+in one zero-dependency package, with a lint that covers prompts and
+resources as well as tools. That combination -- not any single feature --
+is the product.</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

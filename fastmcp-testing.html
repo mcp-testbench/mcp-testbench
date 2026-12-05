@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastMCP Testing -- Contract-Test FastMCP Servers in CI | mcp-testbench</title>
+<meta name="description" content="Testing FastMCP servers with mcp-testbench: black-box contract testing for FastMCP -- schema snapshots, breaking-change detection, lint and tool-call replay over stdio and HTTP, in pytest and CI, complementing FastMCP's in-memory Client.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>FastMCP testing</h1>
+    <p>FastMCP's in-memory client tests your functions. mcp-testbench tests the contract your callers actually see.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>Two kinds of FastMCP tests</h2>
+<p>FastMCP ships an excellent in-memory <code>Client</code>: import your
+server object, call tools in-process, assert on results. It is the fastest
+way to unit-test tool logic. Its limit is its strength -- it only works
+in-process, only for FastMCP servers, and it tests what your functions
+return, not the schema contract an external agent will see after your
+server is packaged, proxied or served over HTTP.</p>
+<p>mcp-testbench is the complementary layer: it starts your FastMCP server
+as a subprocess or connects to it over HTTP and tests it as a black box --
+exactly the surface your callers depend on.</p>
+
+<h2>stdio</h2>
+<pre><code># server.py ends with:  mcp.run()          (stdio is FastMCP's default)
+mcp-testbench snapshot -o mcp-snapshot.json -- python server.py
+mcp-testbench lint -- python server.py
+mcp-testbench check mcp-snapshot.json -- python server.py</code></pre>
+
+<h2>HTTP</h2>
+<pre><code># server.py:  mcp.run(transport="http", port=8000)
+mcp-testbench inspect --url http://localhost:8000/mcp
+mcp-testbench check mcp-snapshot.json --url http://localhost:8000/mcp</code></pre>
+
+<h2>In pytest, alongside the in-memory client</h2>
+<pre><code>import sys, pytest
+
+@pytest.fixture
+def mcp_server_command():
+    return [sys.executable, "server.py"]
+
+def test_no_breaking_changes(mcp_schema, mcp_snapshot):
+    mcp_snapshot(mcp_schema, "mcp-snapshot.json")
+
+def test_schema_lints_clean(mcp_lint):
+    assert mcp_lint() == []</code></pre>
+<p>Keep the in-memory tests for logic; add mcp-testbench for the contract:
+<a href="snapshot-testing.html">snapshots</a>,
+<a href="breaking-changes.html">breaking-change</a> gates,
+<a href="lint-rules.html">lint</a> (including tool-poisoning patterns in
+descriptions), and <a href="replay.html">replay</a> of recorded calls. In
+<a href="mcp-ci.html">CI</a> the same checks run against the packaged
+server, not the source tree -- which is where contract surprises actually
+ship from.</p>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

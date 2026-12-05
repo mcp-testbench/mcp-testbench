@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP CI -- Test MCP Servers in Continuous Integration | GitHub Action & pre-commit | mcp-testbench</title>
+<meta name="description" content="Run MCP server tests in CI with mcp-testbench: a GitHub Action (uses: mcp-testbench/mcp-testbench@v1), pre-commit and prek hooks, snapshot checks that fail on breaking schema changes, a 22-rule MCP lint, and tool-call replay -- copy-paste YAML included.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>MCP CI: testing MCP servers in continuous integration</h1>
+    <p>Fail the build on breaking MCP schema changes, lint errors, and replay failures -- automatically, on every pull request.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>GitHub Action</h2>
+<p>The mcp-testbench repository is itself a GitHub Action:</p>
+<pre><code>name: mcp-testbench
+on: [pull_request]
+
+jobs:
+  mcp-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint the MCP server schema
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: lint                      # check | lint | replay | snapshot
+          server-command: "python my_server.py"
+
+      - name: Fail on breaking schema changes
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: check
+          server-command: "python my_server.py"
+          snapshot-path: mcp-snapshot.json</code></pre>
+<p>Inputs: <code>server-command</code> or <code>url</code> (exactly one),
+<code>mode</code>, <code>snapshot-path</code>, <code>calls-file</code>,
+<code>python-version</code>, <code>mcp-testbench-version</code>, and
+<code>fail-on</code> -- <code>breaking</code> (check mode),
+<code>errors</code> / <code>warnings</code> (lint mode),
+<code>failures</code> (replay mode), or <code>never</code> for report-only
+runs. The action installs mcp-testbench from PyPI, so there is nothing else
+to vendor.</p>
+
+<h2>pre-commit / prek hooks</h2>
+<p>The hooks test a live server (not files), so the server command is passed
+through <code>args</code> in your config:</p>
+<pre><code># .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/mcp-testbench/mcp-testbench
+    rev: v0.3.0
+    hooks:
+      - id: mcp-testbench-lint
+        args: [--, python, my_server.py]
+      - id: mcp-testbench-check
+        args: [mcp-snapshot.json, --, python, my_server.py]</code></pre>
+<p><a href="https://github.com/j178/prek">prek</a> reads the same hook
+definitions and config format -- no separate prek setup.</p>
+
+<h2>Exit codes are the gate</h2>
+<table>
+<tr><th>Command</th><th>Exit 0</th><th>Exit 1</th><th>Exit 2</th></tr>
+<tr><td><code>check</code> / <code>diff</code></td><td>no breaking changes</td><td>breaking change found</td><td>protocol / IO error</td></tr>
+<tr><td><code>lint</code></td><td>no errors (warnings allowed)</td><td>lint errors, or any finding with <code>--strict</code></td><td>protocol / IO error</td></tr>
+<tr><td><code>replay</code></td><td>all calls passed</td><td>at least one call failed</td><td>protocol / IO error</td></tr>
+<tr><td><code>snapshot</code> / <code>inspect</code></td><td>success</td><td>--</td><td>protocol / IO error</td></tr>
+</table>
+<p>Any CI system that can run a shell command can gate on these -- the
+GitHub Action and hooks are conveniences, not requirements.</p>
+
+<h2>Badge</h2>
+<pre><code>[![MCP contract](https://img.shields.io/badge/MCP%20contract-tested%20with%20mcp--testbench-green)](https://pypi.org/project/mcp-testbench/)</code></pre>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

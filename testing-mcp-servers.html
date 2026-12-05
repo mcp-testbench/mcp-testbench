@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing MCP Servers -- How to Test a Model Context Protocol Server | mcp-testbench</title>
+<meta name="description" content="How to test an MCP server: inspect its tools, prompts and resources, snapshot the schema, lint it, check for breaking changes in CI, and replay recorded tool calls -- with mcp-testbench, for servers in any language or framework (FastMCP, official MCP SDK, Node, Go).">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Testing MCP servers</h1>
+    <p>A practical workflow for testing Model Context Protocol servers: inspect, snapshot, lint, diff, replay.</p>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="testing-mcp-servers.html">Testing MCP servers</a>
+      <a href="mcp-ci.html">MCP CI</a>
+      <a href="snapshot-testing.html">Snapshot testing</a>
+      <a href="breaking-changes.html">Breaking changes</a>
+      <a href="fastmcp-testing.html">FastMCP testing</a>
+      <a href="lint-rules.html">Lint rules</a>
+      <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
+      <a href="comparison.html">Comparison</a>
+  </div>
+</nav>
+<main>
+<p class="install">Install: <code>pip install mcp-testbench</code> &nbsp;|&nbsp;
+PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-testbench</a></p>
+
+<h2>Why MCP servers need contract tests</h2>
+<p>An MCP server's real interface is not its source code -- it is the tool,
+prompt and resource schemas an agent sees at runtime. Rename a tool, make an
+optional parameter required, or narrow an enum, and every agent and client
+built against the old schema breaks silently. Testing an MCP server means
+testing that published contract, plus checking that the tools still behave
+when called.</p>
+
+<h2>The workflow</h2>
+<h3>1. Inspect the server</h3>
+<pre><code>mcp-testbench inspect -- python my_server.py
+mcp-testbench inspect --url http://localhost:8000/mcp
+mcp-testbench inspect --definition server.json   # offline, no live server</code></pre>
+<p><code>inspect</code> performs the MCP handshake (<code>initialize</code>,
+<code>tools/list</code>, <code>prompts/list</code>, <code>resources/list</code>)
+and prints the normalized schema as JSON.</p>
+
+<h3>2. Snapshot the contract</h3>
+<pre><code>mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py</code></pre>
+<p>Commit the snapshot. It is the contract your callers depend on -- see
+<a href="snapshot-testing.html">Snapshot testing</a>.</p>
+
+<h3>3. Lint the schema</h3>
+<pre><code>mcp-testbench lint -- python my_server.py</code></pre>
+<p>The <a href="lint-rules.html">lint</a> flags missing or too-short
+descriptions (agents cannot route on them), instruction-injection /
+tool-poisoning phrases, untyped parameters, credential parameters without a
+format hint, and more, across tools, prompts and resources.</p>
+
+<h3>4. Gate changes in CI</h3>
+<pre><code>mcp-testbench check mcp-snapshot.json -- python my_server.py</code></pre>
+<p><code>check</code> diffs the live server against the committed snapshot
+and exits 1 on <a href="breaking-changes.html">breaking changes</a>. Wire it
+into <a href="mcp-ci.html">CI</a> with the GitHub Action or a pre-commit hook.</p>
+
+<h3>5. Replay recorded tool calls</h3>
+<pre><code>mcp-testbench replay calls.jsonl -- python my_server.py</code></pre>
+<p>Schema tests prove the contract; <a href="replay.html">replay</a> proves
+behaviour -- recorded calls are re-run against the server and their results
+asserted, including structured content.</p>
+
+<h2>Any language, any framework</h2>
+<p>mcp-testbench speaks JSON-RPC to the server as a subprocess (stdio) or an
+HTTP endpoint (Streamable HTTP / legacy SSE). It never imports your server,
+so a Python, Node or Go server, a <a href="fastmcp-testing.html">FastMCP</a>
+server, or a server built on the official MCP SDK are all tested the same
+way. There is also an offline mode: run every step except replay from an
+exported JSON server definition, for restricted CI or for reviewing a vendor
+server you cannot run.</p>
+
+<h2>In pytest</h2>
+<pre><code># conftest.py
+import sys, pytest
+
+@pytest.fixture
+def mcp_server_command():
+    return [sys.executable, "my_server.py"]
+
+# tests
+def test_tools_exist(mcp_schema):
+    assert "echo" in [t["name"] for t in mcp_schema["tools"]]
+
+def test_schema_lints_clean(mcp_lint):
+    assert mcp_lint() == []</code></pre>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>mcp-testbench -- MCP conformance and contract testing for Model Context
+    Protocol servers. Zero runtime dependencies. MIT license.
+    Package: <a href="https://pypi.org/project/mcp-testbench/">https://pypi.org/project/mcp-testbench/</a></p>
+  </div>
+</footer>
+</body>
+</html>

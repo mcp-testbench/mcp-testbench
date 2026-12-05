@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PLACEHOLDER BASE URL: this site does not have its own domain yet, so
+     every <loc> below uses the PyPI project page as the base
+     (https://pypi.org/project/mcp-testbench/). Replace the base with the
+     real docs domain when the site is hosted, and update robots.txt. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://pypi.org/project/mcp-testbench/</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/testing-mcp-servers.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/mcp-ci.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/snapshot-testing.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/breaking-changes.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/fastmcp-testing.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/lint-rules.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/replay.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/server-mode.html</loc></url>
+  <url><loc>https://pypi.org/project/mcp-testbench/comparison.html</loc></url>
+</urlset>
