@@ -1,0 +1,28 @@
+name: Docker build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/docker-build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t mcp-testbench .
+      - name: Smoke test the stdio server
+        run: |
+          printf '%s\n%s\n' \
+            '{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "docker-smoke", "version": "0"}}}' \
+            '{"jsonrpc": "2.0", "id": 2, "method": "tools/list"}' \
+            | docker run -i --rm mcp-testbench > smoke-output.txt
+          cat smoke-output.txt
+          grep -q '"name": "lint_definition"' smoke-output.txt
+          grep -q '"name": "diff_definitions"' smoke-output.txt
+          grep -q '"name": "validate_snapshot"' smoke-output.txt
+          echo "smoke test passed: all 3 safe tools listed"

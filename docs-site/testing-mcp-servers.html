@@ -81,6 +81,13 @@ server, or a server built on the official MCP SDK are all tested the same
 way. There is also an offline mode: run every step except replay from an
 exported JSON server definition, for restricted CI or for reviewing a vendor
 server you cannot run.</p>
+<p>The HTTP transports are built for long-lived sessions: the legacy SSE
+client tracks event ids and resumes a dropped stream with
+<code>Last-Event-ID</code> (replayed events are deduplicated), and the
+Streamable HTTP client re-initializes once and retries once if the
+server forgets its session (HTTP 404), terminates the session with
+HTTP DELETE on close, and bounds every request with a timeout so a hung
+server cannot hang CI.</p>
 
 <h2>In pytest</h2>
 <pre><code># conftest.py
