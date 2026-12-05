@@ -7,7 +7,7 @@
 
 Install: pip install mcp-testbench
 PyPI: https://pypi.org/project/mcp-testbench/
-Version documented here: 0.3.0. Requires Python >= 3.10.
+Version documented here: 0.3.1. Requires Python >= 3.10.
 
 ## When to use it
 
