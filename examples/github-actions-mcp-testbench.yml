@@ -39,7 +39,7 @@ jobs:
           mode: lint
           server-command: "python my_server.py"
           # pin the tool itself if you want reproducible CI:
-          # mcp-testbench-version: "0.3.0"
+          # mcp-testbench-version: "0.3.1"
 
       - name: Fail on breaking schema changes
         uses: mcp-testbench/mcp-testbench@v1

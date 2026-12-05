@@ -1,3 +1,4 @@
+<!-- mcp-name: io.github.mcp-testbench/mcp-testbench -->
 # mcp-testbench
 
 [![PyPI](https://img.shields.io/badge/pypi-mcp--testbench-blue)](https://pypi.org/project/mcp-testbench/)
@@ -111,7 +112,7 @@ own config (the hooks run with `pass_filenames: false`):
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/mcp-testbench/mcp-testbench
-    rev: v0.3.0
+    rev: v0.3.1
     hooks:
       - id: mcp-testbench-lint
         args: [--, python, my_server.py]

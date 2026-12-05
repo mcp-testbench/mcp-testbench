@@ -562,7 +562,7 @@ def _version():
 
         return __version__
     except Exception:  # pragma: no cover
-        return "0.3.0"
+        return "0.3.1"
 
 
 def handle_message(msg, allow_live=False):

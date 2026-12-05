@@ -6,7 +6,7 @@ from .lint import LintFinding, has_lint_errors, lint_schema
 from .replay import replay_calls, replay_file
 from .schema import fetch_schema, load_definition, normalize_schema
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 __all__ = [
     "HTTPClient",
     "MCPClient",

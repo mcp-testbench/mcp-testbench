@@ -50,7 +50,7 @@ inputs:
     default: "3.12"
   mcp-testbench-version:
     description: >-
-      Version of mcp-testbench to install from PyPI, e.g. "0.3.0".
+      Version of mcp-testbench to install from PyPI, e.g. "0.3.1".
       "latest" (or empty) installs the newest release.
     required: false
     default: "latest"

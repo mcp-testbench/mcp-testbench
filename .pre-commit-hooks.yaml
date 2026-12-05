@@ -5,7 +5,7 @@
 # under test is supplied through `args` in YOUR .pre-commit-config.yaml:
 #
 #   - repo: https://github.com/mcp-testbench/mcp-testbench
-#     rev: v0.3.0
+#     rev: v0.3.1
 #     hooks:
 #       - id: mcp-testbench-lint
 #         args: [--, python, my_server.py]
