@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from mcptestkit.cli import main
-from mcptestkit.client import HTTPClient, SSEClient
-from mcptestkit.schema import fetch_schema
+from mcp_testbench.cli import main
+from mcp_testbench.client import HTTPClient, SSEClient
+from mcp_testbench.schema import fetch_schema
 
 ROOT = Path(__file__).resolve().parent.parent
 HTTP_SERVER = str(ROOT / "examples" / "echo_server_http.py")
@@ -78,7 +78,7 @@ def test_http_client_lists_and_calls(http_url):
         assert client.session_id  # Mcp-Session-Id captured from initialize
         result = client.call_tool("add", {"a": 2, "b": 3})
     assert [t["name"] for t in schema["tools"]] == ["add", "echo"]
-    assert schema["serverInfo"]["name"] == "mcptestkit-echo"
+    assert schema["serverInfo"]["name"] == "mcp-testbench-echo"
     assert result["structuredContent"] == {"result": 5}
 
 

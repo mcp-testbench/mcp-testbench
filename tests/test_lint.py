@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from mcptestkit.cli import main
-from mcptestkit.lint import lint_schema
-from mcptestkit.plugin import assert_no_lint_errors
-from mcptestkit.schema import normalize_schema
+from mcp_testbench.cli import main
+from mcp_testbench.lint import lint_schema
+from mcp_testbench.plugin import assert_no_lint_errors
+from mcp_testbench.schema import normalize_schema
 
 CLEAN = normalize_schema(
     {

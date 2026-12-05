@@ -90,7 +90,7 @@ class _BaseClient:
             {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {},
-                "clientInfo": {"name": "mcptestkit", "version": CLIENT_VERSION},
+                "clientInfo": {"name": "mcp-testbench", "version": CLIENT_VERSION},
             },
         )
         self.server_info = result.get("serverInfo", {}) if isinstance(result, dict) else {}

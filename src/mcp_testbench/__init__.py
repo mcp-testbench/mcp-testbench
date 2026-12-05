@@ -1,4 +1,4 @@
-"""mcptestkit: conformance and contract testing for MCP servers."""
+"""mcp-testbench: conformance and contract testing for MCP servers."""
 
 from .client import HTTPClient, MCPClient, MCPError, SSEClient, parse_headers
 from .diff import Change, diff_snapshots, has_breaking

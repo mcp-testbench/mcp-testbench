@@ -72,7 +72,7 @@ def handle(msg):
         return {
             "protocolVersion": (params.get("protocolVersion") or "2025-03-26"),
             "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
-            "serverInfo": {"name": "mcptestkit-echo", "version": "0.1.0"},
+            "serverInfo": {"name": "mcp-testbench-echo", "version": "0.1.0"},
         }
     if method == "ping":
         return {}

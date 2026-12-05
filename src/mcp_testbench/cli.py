@@ -1,25 +1,25 @@
-"""mcptestkit command line.
+"""mcp-testbench command line.
 
 A server is given in one of three ways:
 
 a command after ``--`` (stdio)::
 
-    mcptestkit snapshot -o snap.json -- python my_server.py
-    mcptestkit check snap.json -- python my_server.py
-    mcptestkit replay calls.jsonl -- python my_server.py
-    mcptestkit lint -- python my_server.py
+    mcp-testbench snapshot -o snap.json -- python my_server.py
+    mcp-testbench check snap.json -- python my_server.py
+    mcp-testbench replay calls.jsonl -- python my_server.py
+    mcp-testbench lint -- python my_server.py
 
 a URL (Streamable HTTP; legacy SSE with ``--sse``)::
 
-    mcptestkit inspect --url http://localhost:8000/mcp
-    mcptestkit check snap.json --url https://example.com/mcp --header "Authorization: Bearer X"
-    mcptestkit replay calls.jsonl --url http://localhost:8000/mcp
+    mcp-testbench inspect --url http://localhost:8000/mcp
+    mcp-testbench check snap.json --url https://example.com/mcp --header "Authorization: Bearer X"
+    mcp-testbench replay calls.jsonl --url http://localhost:8000/mcp
 
 or an offline JSON definition (no live server needed)::
 
-    mcptestkit inspect --definition server.json
-    mcptestkit check snap.json --definition server.json
-    mcptestkit lint --definition server.json
+    mcp-testbench inspect --definition server.json
+    mcp-testbench check snap.json --definition server.json
+    mcp-testbench lint --definition server.json
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def _add_source(p):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="mcptestkit")
+    parser = argparse.ArgumentParser(prog="mcp-testbench")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("inspect", help="print tools/prompts/resources as JSON")

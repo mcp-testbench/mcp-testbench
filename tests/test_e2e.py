@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from mcptestkit.cli import main
-from mcptestkit.client import MCPClient
-from mcptestkit.replay import replay_file
-from mcptestkit.schema import fetch_schema
+from mcp_testbench.cli import main
+from mcp_testbench.client import MCPClient
+from mcp_testbench.replay import replay_file
+from mcp_testbench.schema import fetch_schema
 
 SERVER = str(Path(__file__).resolve().parent.parent / "examples" / "echo_server.py")
 CMD = [sys.executable, SERVER]
@@ -22,7 +22,7 @@ def test_e2e_lists_tools_prompts_resources(schema):
     assert [t["name"] for t in schema["tools"]] == ["add", "echo"]
     assert [p["name"] for p in schema["prompts"]] == ["greet"]
     assert [r["uri"] for r in schema["resources"]] == ["echo://hello"]
-    assert schema["serverInfo"]["name"] == "mcptestkit-echo"
+    assert schema["serverInfo"]["name"] == "mcp-testbench-echo"
 
 
 def test_e2e_call_tool():

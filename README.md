@@ -1,11 +1,11 @@
-# mcptestkit
+# mcp-testbench
 
 **The complete MCP server testing toolkit** -- MCP conformance and contract
 testing for Model Context Protocol servers, from a CLI or as a pytest plugin.
 
-## What is mcptestkit?
+## What is mcp-testbench?
 
-mcptestkit is a testing, validation and CI tool for MCP (Model Context
+mcp-testbench is a testing, validation and CI tool for MCP (Model Context
 Protocol) servers. It takes an MCP schema snapshot of a server's tools,
 prompts and resources, detects breaking changes against that snapshot with
 breaking change classification, lints the schema, and replays recorded
@@ -20,7 +20,7 @@ your tests.
 
 Use it for FastMCP testing, testing servers built on the official MCP SDK,
 and black-box JSON-RPC testing of MCP servers written in any language (a
-Node or Go server works too): mcptestkit treats the server as a subprocess
+Node or Go server works too): mcp-testbench treats the server as a subprocess
 or HTTP endpoint speaking JSON-RPC. It can also run entirely from an
 **offline JSON server definition**, with no live server at all -- for MCP
 server validation in restricted CI, pull-request checks, and reviewing a
@@ -31,23 +31,23 @@ servers those agents depend on.
 ## Install
 
 ```
-pip install mcptestkit
+pip install mcp-testbench
 ```
 
 ## Quickstart: snapshot -> check in CI -> replay
 
 ```
 # 1. record the contract; commit the snapshot file
-mcptestkit snapshot -o mcp-snapshot.json -- python my_server.py
+mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py
 
 # 2. CI gate: exit 1 when a change breaks existing callers
-mcptestkit check mcp-snapshot.json -- python my_server.py
+mcp-testbench check mcp-snapshot.json -- python my_server.py
 
 # 3. lint the schema (21 rules, tools + prompts + resources)
-mcptestkit lint -- python my_server.py
+mcp-testbench lint -- python my_server.py
 
 # 4. replay recorded tool calls (JSONL); exit 1 if any call fails
-mcptestkit replay calls.jsonl -- python my_server.py
+mcp-testbench replay calls.jsonl -- python my_server.py
 ```
 
 Or in pytest, with the built-in pytest plugin:
@@ -59,7 +59,7 @@ def test_no_breaking_changes(mcp_schema, mcp_snapshot):
 
 ## How it compares
 
-| Capability | mcptestkit | MCP Inspector | mcp-contract | mcptest (`pytest-mcp-server`) | pytest-mcptest |
+| Capability | mcp-testbench | MCP Inspector | mcp-contract | mcptest (`pytest-mcp-server`) | pytest-mcptest |
 |---|---|---|---|---|---|
 | Recorded tool-call replay | **Yes** | No | No (read-only, never calls tools) | No | Roadmap only, not shipped |
 | Offline JSON definition mode | **Yes** | No | No | No | No |
@@ -89,7 +89,7 @@ Researched 2026-12-05 (full write-up in the companion research notes):
   definition mode. `pytest-mcptest` lists record/replay as a future roadmap
   item.
 
-mcptestkit's wedge is the combination in one zero-dependency package:
+mcp-testbench's wedge is the combination in one zero-dependency package:
 snapshot + classified diff + **JSONL replay** + **lint** + pytest fixtures +
 **offline JSON definitions**, over stdio and HTTP.
 
@@ -111,29 +111,29 @@ not just text / `isError`.
 
 ```
 # look at a server -- stdio, HTTP, or offline
-mcptestkit inspect -- python my_server.py
-mcptestkit inspect --url http://localhost:8000/mcp
-mcptestkit inspect --url http://localhost:8000/sse --sse        # legacy SSE
-mcptestkit inspect --definition server.json                     # offline, no server
+mcp-testbench inspect -- python my_server.py
+mcp-testbench inspect --url http://localhost:8000/mcp
+mcp-testbench inspect --url http://localhost:8000/sse --sse        # legacy SSE
+mcp-testbench inspect --definition server.json                     # offline, no server
 
 # record the contract; commit the file
-mcptestkit snapshot -o mcp-snapshot.json -- python my_server.py
-mcptestkit snapshot -o mcp-snapshot.json --url https://example.com/mcp \
+mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py
+mcp-testbench snapshot -o mcp-snapshot.json --url https://example.com/mcp \
     --header "Authorization: Bearer TOKEN"
 
 # CI gate: exit 1 when a change breaks existing callers
-mcptestkit check mcp-snapshot.json -- python my_server.py
-mcptestkit check mcp-snapshot.json --definition server.json
-mcptestkit check mcp-snapshot.json --url http://localhost:8000/mcp
+mcp-testbench check mcp-snapshot.json -- python my_server.py
+mcp-testbench check mcp-snapshot.json --definition server.json
+mcp-testbench check mcp-snapshot.json --url http://localhost:8000/mcp
 
 # lint the schema: exit 1 on errors (--strict also fails on warnings)
-mcptestkit lint -- python my_server.py
-mcptestkit lint --url http://localhost:8000/mcp
-mcptestkit lint --definition server.json --strict
+mcp-testbench lint -- python my_server.py
+mcp-testbench lint --url http://localhost:8000/mcp
+mcp-testbench lint --definition server.json --strict
 
 # replay recorded tool calls (JSONL); exit 1 if any call fails
-mcptestkit replay calls.jsonl -- python my_server.py
-mcptestkit replay calls.jsonl --url http://localhost:8000/mcp
+mcp-testbench replay calls.jsonl -- python my_server.py
+mcp-testbench replay calls.jsonl --url http://localhost:8000/mcp
 ```
 
 ## Deep diff
@@ -167,8 +167,8 @@ tightening/loosening, and numeric / length constraints (`minimum`,
 
 ## Lint rules
 
-`mcptestkit lint` (Python API: `mcptestkit.lint_schema(schema)`; pytest:
-the `mcp_lint` fixture or `mcptestkit.plugin.assert_no_lint_errors`).
+`mcp-testbench lint` (Python API: `mcp_testbench.lint_schema(schema)`; pytest:
+the `mcp_lint` fixture or `mcp_testbench.plugin.assert_no_lint_errors`).
 Each finding carries a rule id, a severity (`error` / `warning`), the
 surface and name, and a message. Exit code is 1 on any error; `--strict`
 also fails on warnings.
@@ -259,25 +259,25 @@ def test_call(mcp_client):
     assert result["content"][0]["text"] == "hi"
 ```
 
-Helpers without fixtures, from `mcptestkit.plugin`:
+Helpers without fixtures, from `mcp_testbench.plugin`:
 `assert_no_breaking(old, new)`, `assert_matches_snapshot(schema, path)`,
 and `assert_no_lint_errors(schema)`. The engines themselves are
-`mcptestkit.diff_snapshots(old, new)` and `mcptestkit.lint_schema(schema)`.
+`mcp_testbench.diff_snapshots(old, new)` and `mcp_testbench.lint_schema(schema)`.
 
 ## Try the sample servers
 
 ```
 # stdio
-mcptestkit inspect -- python examples/echo_server.py
-mcptestkit snapshot -o /tmp/snap.json -- python examples/echo_server.py
-mcptestkit check /tmp/snap.json -- python examples/echo_server.py
-mcptestkit lint -- python examples/echo_server.py
+mcp-testbench inspect -- python examples/echo_server.py
+mcp-testbench snapshot -o /tmp/snap.json -- python examples/echo_server.py
+mcp-testbench check /tmp/snap.json -- python examples/echo_server.py
+mcp-testbench lint -- python examples/echo_server.py
 
 # Streamable HTTP (plain JSON at /mcp, SSE-framed at /mcp-sse)
 python examples/echo_server_http.py 8765 &
-mcptestkit inspect --url http://127.0.0.1:8765/mcp
-mcptestkit inspect --url http://127.0.0.1:8765/mcp-sse
-mcptestkit lint --url http://127.0.0.1:8765/mcp
+mcp-testbench inspect --url http://127.0.0.1:8765/mcp
+mcp-testbench inspect --url http://127.0.0.1:8765/mcp-sse
+mcp-testbench lint --url http://127.0.0.1:8765/mcp
 ```
 
 ## Scope of v0.2 / remaining limitations

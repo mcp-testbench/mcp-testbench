@@ -11,7 +11,7 @@ served with ``http.server``:
 the server echoes back on later requests (it does not validate it).
 
 Run:  python3 echo_server_http.py [port]        (default port 8765)
-Then: mcptestkit inspect --url http://127.0.0.1:8765/mcp
+Then: mcp-testbench inspect --url http://127.0.0.1:8765/mcp
 """
 
 import json

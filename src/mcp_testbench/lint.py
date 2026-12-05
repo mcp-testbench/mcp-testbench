@@ -47,7 +47,7 @@ Resources
                                             (javascript:, vbscript:, data:)
 
 Lint operates on a normalized schema / snapshot dict (the same shape
-``mcptestkit.schema.normalize_schema`` produces) and recurses into nested
+``mcp_testbench.schema.normalize_schema`` produces) and recurses into nested
 tool input properties, resolving local ``$ref`` pointers.
 """
 

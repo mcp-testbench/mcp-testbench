@@ -41,7 +41,7 @@ def fetch_schema(client):
 def load_definition(path):
     """Load an offline server definition / snapshot from a JSON file.
 
-    Accepts either a mcptestkit snapshot, or a plain object with any of
+    Accepts either a mcp-testbench snapshot, or a plain object with any of
     ``tools`` / ``prompts`` / ``resources`` lists (e.g. a saved tools/list
     payload wrapped as ``{"tools": [...]}``).
     """

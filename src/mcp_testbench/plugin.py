@@ -31,7 +31,7 @@ from .schema import fetch_schema, load_definition, load_snapshot, save_snapshot
 
 
 def pytest_addoption(parser):
-    group = parser.getgroup("mcptestkit")
+    group = parser.getgroup("mcp-testbench")
     group.addoption("--mcp-server", action="store", default=None,
                     help="command that starts the MCP server under test (stdio)")
     group.addoption("--mcp-url", action="store", default=None,
@@ -41,7 +41,7 @@ def pytest_addoption(parser):
     group.addoption("--mcp-definition", action="store", default=None,
                     help="offline JSON server definition file to test instead of a live server")
     group.addoption("--mcp-update-snapshots", action="store_true", default=False,
-                    help="rewrite mcptestkit snapshots instead of comparing against them")
+                    help="rewrite mcp-testbench snapshots instead of comparing against them")
     parser.addini("mcp_server", "command that starts the MCP server under test", default="")
     parser.addini("mcp_url", "URL of the MCP server under test (Streamable HTTP)", default="")
     parser.addini("mcp_definition", "offline JSON server definition file", default="")

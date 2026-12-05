@@ -1,7 +1,7 @@
 import json
 
-from mcptestkit.cli import main
-from mcptestkit.schema import load_definition
+from mcp_testbench.cli import main
+from mcp_testbench.schema import load_definition
 
 DEFINITION = {
     "tools": [

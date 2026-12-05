@@ -1,8 +1,8 @@
 """Deep, direction-aware diff tests (v0.2): $ref resolution, nested paths,
 input vs output direction, annotation hints, constraints."""
 
-from mcptestkit.diff import diff_snapshots, has_breaking
-from mcptestkit.schema import normalize_schema
+from mcp_testbench.diff import diff_snapshots, has_breaking
+from mcp_testbench.schema import normalize_schema
 
 
 def snap(tools):

@@ -1,5 +1,5 @@
-from mcptestkit.diff import diff_snapshots, has_breaking
-from mcptestkit.schema import normalize_schema
+from mcp_testbench.diff import diff_snapshots, has_breaking
+from mcp_testbench.schema import normalize_schema
 
 BASE = normalize_schema(
     {

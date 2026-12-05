@@ -1,5 +1,5 @@
-from mcptestkit.client import MCPError
-from mcptestkit.replay import replay_calls
+from mcp_testbench.client import MCPError
+from mcp_testbench.replay import replay_calls
 
 
 class StubClient:

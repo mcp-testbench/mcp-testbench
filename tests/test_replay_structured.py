@@ -1,4 +1,4 @@
-from mcptestkit.replay import replay_calls
+from mcp_testbench.replay import replay_calls
 
 
 class StructuredStub:
