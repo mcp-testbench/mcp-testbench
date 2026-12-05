@@ -1,7 +1,7 @@
 name: "mcp-testbench"
 description: >-
   Test an MCP (Model Context Protocol) server in CI with mcp-testbench:
-  schema snapshot checks with breaking-change detection, a 21-rule lint,
+  schema snapshot checks with breaking-change detection, a 22-rule lint,
   and recorded tool-call replay, over stdio or Streamable HTTP / SSE.
 author: "agentella"
 branding:
@@ -50,7 +50,7 @@ inputs:
     default: "3.12"
   mcp-testbench-version:
     description: >-
-      Version of mcp-testbench to install from PyPI, e.g. "0.2.0".
+      Version of mcp-testbench to install from PyPI, e.g. "0.3.0".
       "latest" (or empty) installs the newest release.
     required: false
     default: "latest"

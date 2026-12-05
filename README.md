@@ -16,7 +16,7 @@ tool calls -- the full MCP server testing workflow in one package, built for
 MCP CI. It is the only Python MCP testing package that combines schema
 snapshot + breaking-change classification + recorded tool-call replay +
 offline JSON definition mode in one zero-dependency package. It ships a
-21-rule MCP lint covering tools, prompts and resources, works over stdio,
+22-rule MCP lint covering tools, prompts and resources, works over stdio,
 Streamable HTTP and the legacy SSE transport, and needs no dependency on the
 official `mcp` package, so an SDK upgrade on the server side never breaks
 your tests.
@@ -46,7 +46,7 @@ mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py
 # 2. CI gate: exit 1 when a change breaks existing callers
 mcp-testbench check mcp-snapshot.json -- python my_server.py
 
-# 3. lint the schema (21 rules, tools + prompts + resources)
+# 3. lint the schema (22 rules, tools + prompts + resources)
 mcp-testbench lint -- python my_server.py
 
 # 4. replay recorded tool calls (JSONL); exit 1 if any call fails
@@ -111,7 +111,7 @@ own config (the hooks run with `pass_filenames: false`):
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/mcp-testbench/mcp-testbench
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: mcp-testbench-lint
         args: [--, python, my_server.py]
@@ -141,7 +141,7 @@ Tested with mcp-testbench? Add the badge to your server’s README:
 | Recorded tool-call replay | **Yes** | No | No (read-only, never calls tools) | No | Roadmap only, not shipped |
 | Offline JSON definition mode | **Yes** | No | No | No | No |
 | Schema snapshot + breaking-change diff | Yes | No | Yes | Yes | No |
-| Lint rules | **21, across tools + prompts + resources** | None | None | 15, tools-first | None |
+| Lint rules | **22, across tools + prompts + resources** | None | None | 15, tools-first | None |
 | Transports | stdio, Streamable HTTP, legacy SSE | stdio, Streamable HTTP, SSE | stdio | stdio, Streamable HTTP | stdio, Streamable HTTP, in-process |
 | pytest plugin | Yes | No (npm / Node UI) | No | Yes | Yes |
 | Runtime dependencies | **Zero (stdlib only)** | Node.js | -- | Zero | Requires the `mcp` SDK |
@@ -170,6 +170,47 @@ mcp-testbench's wedge is the combination in one zero-dependency package:
 snapshot + classified diff + **JSONL replay** + **lint** + pytest fixtures +
 **offline JSON definitions**, over stdio and HTTP.
 
+## Use as an MCP server (new in v0.3)
+
+mcp-testbench is itself an MCP server, so an agent can call the testing
+tools directly. The safe tools -- `lint_definition`, `diff_definitions`,
+`validate_snapshot` -- analyze server definitions passed as JSON arguments
+and never execute code; called with no arguments they analyze bundled
+example definitions. The live tools -- `inspect_server`, `lint_server`,
+`check_server` -- execute a user-supplied server command or connect to a
+user-supplied URL, so they are **off by default** and only appear when the
+server is started with `--allow-live`.
+
+```json
+{
+  "mcpServers": {
+    "mcp-testbench": {
+      "command": "uvx",
+      "args": ["mcp-testbench", "serve"]
+    }
+  }
+}
+```
+
+With live tools enabled (only where launching servers is intended):
+
+```json
+{
+  "mcpServers": {
+    "mcp-testbench": {
+      "command": "uvx",
+      "args": ["mcp-testbench", "serve", "--allow-live"]
+    }
+  }
+}
+```
+
+The server starts with no other configuration, answers `initialize`
+(with instructions describing the safe/live split), `tools/list`,
+`tools/call` and `ping` over stdio, and is registered for the Official
+MCP Registry in [`server.json`](server.json). Its own tool definitions
+pass the mcp-testbench lint with zero findings.
+
 ## What v0.2 closed
 
 v0.1 was behind the incumbents on three dimensions; v0.2 closes all three:
@@ -178,7 +219,7 @@ v0.1 was behind the incumbents on three dimensions; v0.2 closes all three:
 |---|---|
 | `mcptest` / `pytest-mcptest`: Streamable HTTP transport | **Streamable HTTP client** (plain JSON and SSE-framed responses, `Mcp-Session-Id` handling, custom headers) plus the **legacy SSE transport** (`SSEClient` / `--sse`) |
 | `mcp-contract`: deep, direction-aware diff (nested `$ref`, input vs output rules, annotation hints) | **Deep diff**: local `$ref` resolution, recursive nested diffing with dotted paths, direction-aware input/output rules, annotation-hint flips, title changes as cosmetic, enum / `additionalProperties` / constraint direction handling |
-| `mcptest`: 15-rule linter | **`lint` command with 21 rules** covering tools **and** prompts **and** resources (the incumbent's lint is tools-first), including tool-poisoning / instruction-injection patterns |
+| `mcptest`: 15-rule linter | **`lint` command with 22 rules** covering tools **and** prompts **and** resources (the incumbent's lint is tools-first), including tool-poisoning / instruction-injection patterns |
 
 Plus: replay expectations now cover **structured content**
 (`expect.structured` deep-subset match, `expect.json_path` field equality),
@@ -357,8 +398,12 @@ mcp-testbench inspect --url http://127.0.0.1:8765/mcp-sse
 mcp-testbench lint --url http://127.0.0.1:8765/mcp
 ```
 
-## Scope of v0.2 / remaining limitations
+## Scope of v0.3 / remaining limitations
 
+- Server mode (v0.3): the safe tools are always on; the live tools are
+  registered only with `serve --allow-live`, because they execute a
+  user-supplied server command or connect to a user-supplied URL. The
+  server speaks stdio only (no HTTP listener of its own).
 - Transports: stdio, Streamable HTTP, and legacy SSE are all implemented
   and tested. The legacy SSE client is single-session and does not
   implement resumability / `Last-Event-ID` reconnection.

@@ -5,7 +5,7 @@
 # under test is supplied through `args` in YOUR .pre-commit-config.yaml:
 #
 #   - repo: https://github.com/mcp-testbench/mcp-testbench
-#     rev: v0.2.0
+#     rev: v0.3.0
 #     hooks:
 #       - id: mcp-testbench-lint
 #         args: [--, python, my_server.py]
@@ -20,7 +20,7 @@
   name: mcp-testbench lint
   description: >-
     Lint an MCP server's tools, prompts and resources with the
-    mcp-testbench 21-rule lint (exit 1 on errors).
+    mcp-testbench 22-rule lint (exit 1 on errors).
   entry: mcp-testbench lint
   language: python
   pass_filenames: false

@@ -20,6 +20,11 @@ or an offline JSON definition (no live server needed)::
     mcp-testbench inspect --definition server.json
     mcp-testbench check snap.json --definition server.json
     mcp-testbench lint --definition server.json
+
+It is also an MCP server itself (stdio, safe tools on by default)::
+
+    mcp-testbench serve                 # lint/diff/validate tools, no execution
+    mcp-testbench serve --allow-live    # + live inspect/lint/check tools
 """
 
 from __future__ import annotations
@@ -103,12 +108,22 @@ def main(argv=None):
     p.add_argument("--strict", action="store_true", help="fail on warnings as well as errors")
     _add_source(p)
 
+    p = sub.add_parser("serve", help="run the mcp-testbench MCP server over stdio")
+    p.add_argument("--allow-live", action="store_true",
+                   help="also register live tools that execute a user-supplied "
+                        "server command or connect to a user-supplied URL "
+                        "(off by default)")
+
     args = parser.parse_args(argv)
     # argparse keeps a leading "--" in the positional; drop it.
     if getattr(args, "server", None) and args.server[:1] == ["--"]:
         args.server = args.server[1:]
 
     try:
+        if args.command == "serve":
+            from .server import serve_stdio
+
+            return serve_stdio(allow_live=args.allow_live)
         if args.command == "inspect":
             print(json.dumps(_get_schema(args), indent=2, sort_keys=True))
             return 0

@@ -6,7 +6,7 @@
 # .github/workflows/, so it never runs here.)
 #
 # What it does on every pull request:
-#   1. lints the server schema (21 rules, tools + prompts + resources)
+#   1. lints the server schema (22 rules, tools + prompts + resources)
 #   2. checks the schema against the committed snapshot and fails the job
 #      on breaking changes
 #   3. replays a JSONL file of recorded tool calls
@@ -39,7 +39,7 @@ jobs:
           mode: lint
           server-command: "python my_server.py"
           # pin the tool itself if you want reproducible CI:
-          # mcp-testbench-version: "0.2.0"
+          # mcp-testbench-version: "0.3.0"
 
       - name: Fail on breaking schema changes
         uses: mcp-testbench/mcp-testbench@v1

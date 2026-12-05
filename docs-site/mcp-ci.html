@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP CI -- Test MCP Servers in Continuous Integration | GitHub Action & pre-commit | mcp-testbench</title>
-<meta name="description" content="Run MCP server tests in CI with mcp-testbench: a GitHub Action (uses: mcp-testbench/mcp-testbench@v1), pre-commit and prek hooks, snapshot checks that fail on breaking schema changes, a 21-rule MCP lint, and tool-call replay -- copy-paste YAML included.">
+<meta name="description" content="Run MCP server tests in CI with mcp-testbench: a GitHub Action (uses: mcp-testbench/mcp-testbench@v1), pre-commit and prek hooks, snapshot checks that fail on breaking schema changes, a 22-rule MCP lint, and tool-call replay -- copy-paste YAML included.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,6 +24,7 @@
       <a href="fastmcp-testing.html">FastMCP testing</a>
       <a href="lint-rules.html">Lint rules</a>
       <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
       <a href="comparison.html">Comparison</a>
   </div>
 </nav>
@@ -69,7 +70,7 @@ through <code>args</code> in your config:</p>
 <pre><code># .pre-commit-config.yaml
 repos:
   - repo: https://github.com/mcp-testbench/mcp-testbench
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: mcp-testbench-lint
         args: [--, python, my_server.py]

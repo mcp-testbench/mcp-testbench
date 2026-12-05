@@ -24,6 +24,7 @@
       <a href="fastmcp-testing.html">FastMCP testing</a>
       <a href="lint-rules.html">Lint rules</a>
       <a href="replay.html">Tool-call replay</a>
+      <a href="server-mode.html">MCP server mode</a>
       <a href="comparison.html">Comparison</a>
   </div>
 </nav>
@@ -69,10 +70,11 @@ recurse into nested object properties and array items, resolving local
 <tr><td><code>resource-invalid-uri</code></td><td>error</td><td>resource</td><td>URI has no scheme</td></tr>
 <tr><td><code>resource-suspicious-scheme</code></td><td>error</td><td>resource</td><td>scriptable / inline-data scheme (<code>javascript:</code>, <code>vbscript:</code>, <code>data:</code>)</td></tr>
 </table>
-<p><em>Counting note:</em> the package describes this catalogue as the
-"21-rule lint"; the enumerated catalogue in the README and the
+<p><em>Counting note:</em> earlier releases undercounted this catalogue
+by one in their branding; the enumerated catalogue in the README and the
 <code>lint</code> module docstring lists 22 rule ids -- the table above
-reproduces all of them.</p>
+reproduces all of them, and the branding was corrected to the 22-rule
+lint in v0.3.0.</p>
 
 <h2>Why descriptions are linted so hard</h2>
 <p>An agent chooses tools from their descriptions. A missing or five-word
