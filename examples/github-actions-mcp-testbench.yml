@@ -1,0 +1,67 @@
+# Example: test YOUR MCP server in GitHub Actions with mcp-testbench.
+#
+# This file is documentation, not a live workflow -- copy it into your own
+# repository as .github/workflows/mcp-testbench.yml and adjust the server
+# command. (It deliberately does not live under this repo's
+# .github/workflows/, so it never runs here.)
+#
+# What it does on every pull request:
+#   1. lints the server schema (21 rules, tools + prompts + resources)
+#   2. checks the schema against the committed snapshot and fails the job
+#      on breaking changes
+#   3. replays a JSONL file of recorded tool calls
+#
+# One-time setup in your repo:
+#   pip install mcp-testbench
+#   mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py
+#   git add mcp-snapshot.json && git commit
+
+name: mcp-testbench
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  mcp-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # If your server needs building / dependencies, install them here,
+      # before the mcp-testbench steps start it.
+      # - run: pip install -e .
+
+      - name: Lint the MCP server schema
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: lint
+          server-command: "python my_server.py"
+          # pin the tool itself if you want reproducible CI:
+          # mcp-testbench-version: "0.2.0"
+
+      - name: Fail on breaking schema changes
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: check
+          server-command: "python my_server.py"
+          snapshot-path: mcp-snapshot.json
+
+      - name: Replay recorded tool calls
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: replay
+          server-command: "python my_server.py"
+          calls-file: mcp-calls.jsonl
+
+      # HTTP variant: instead of server-command, point at a server you
+      # started in an earlier step (or a deployed staging server):
+      #
+      # - name: Check a running HTTP MCP server
+      #   uses: mcp-testbench/mcp-testbench@v1
+      #   with:
+      #     mode: check
+      #     url: http://localhost:8000/mcp
+      #     snapshot-path: mcp-snapshot.json
+      #     header: "Authorization: Bearer ${{ secrets.MCP_TOKEN }}"

@@ -1,0 +1,86 @@
+# mcp-testbench
+
+> Complete MCP server testing toolkit: MCP conformance and contract testing
+> for Model Context Protocol (MCP) servers. Schema snapshots, breaking
+> change detection, recorded tool-call replay, a 21-rule MCP lint, and a
+> pytest plugin for MCP CI. Zero runtime dependencies (Python stdlib only).
+
+Install: pip install mcp-testbench
+PyPI: https://pypi.org/project/mcp-testbench/
+Version documented here: 0.2.0. Requires Python >= 3.10.
+
+## When to use it
+
+Use mcp-testbench when you build, maintain, or depend on an MCP server and
+need any of:
+- contract / conformance testing of the server's published tool, prompt
+  and resource schemas
+- a CI gate that fails when a schema change breaks existing callers
+- linting of tool/prompt/resource descriptions (including tool-poisoning /
+  instruction-injection patterns)
+- regression-testing tool behaviour by replaying recorded tool calls
+- testing a server you cannot import or run (offline JSON definition mode)
+- testing servers written in any language or framework (FastMCP, official
+  MCP SDK, Node, Go) over stdio, Streamable HTTP, or legacy SSE
+
+It is the only Python MCP testing package that combines schema snapshot +
+breaking-change classification + recorded tool-call replay + offline JSON
+definition mode in one zero-dependency package.
+
+## Commands (CLI: mcp-testbench)
+
+- mcp-testbench inspect -- python my_server.py
+  Print the server's tools/prompts/resources as JSON (handshake + lists).
+  Also: --url http://localhost:8000/mcp  |  --definition server.json
+- mcp-testbench snapshot -o mcp-snapshot.json -- python my_server.py
+  Capture a schema snapshot; commit the file.
+- mcp-testbench check mcp-snapshot.json -- python my_server.py
+  Diff the live server against a snapshot; exit 1 on breaking changes.
+  (Alias: diff.)
+- mcp-testbench lint -- python my_server.py
+  Lint the schema (tools + prompts + resources); exit 1 on errors,
+  --strict also fails on warnings.
+- mcp-testbench replay calls.jsonl -- python my_server.py
+  Replay recorded tool calls (JSONL with expect assertions on text,
+  is_error, structuredContent, json_path); exit 1 if any call fails.
+  Needs a live server.
+
+Change classes reported by check: breaking, non-breaking, routing
+(description / annotation-hint changes), cosmetic (title changes).
+
+## pytest plugin
+
+Fixtures after `pip install mcp-testbench`: mcp_client, mcp_schema,
+mcp_snapshot, mcp_lint. Configure with conftest fixtures
+(mcp_server_command / mcp_url) or CLI options --mcp-server, --mcp-url,
+--mcp-definition, --mcp-update-snapshots.
+Helpers: mcp_testbench.diff_snapshots(old, new),
+mcp_testbench.lint_schema(schema),
+mcp_testbench.plugin.assert_no_breaking / assert_matches_snapshot /
+assert_no_lint_errors.
+
+## CI
+
+GitHub Action: uses: mcp-testbench/mcp-testbench@v1 with inputs
+mode (check|lint|replay|snapshot), server-command or url, snapshot-path,
+calls-file, fail-on.
+pre-commit / prek hooks: mcp-testbench-lint, mcp-testbench-check
+(server command passed via args in .pre-commit-config.yaml).
+
+## Docs
+
+- index.html -- overview and quickstart
+- testing-mcp-servers.html -- the testing workflow end to end
+- mcp-ci.html -- GitHub Action, hooks, exit codes
+- snapshot-testing.html -- schema snapshots and updating them
+- breaking-changes.html -- breaking-change classification, input vs output rules
+- fastmcp-testing.html -- contract-testing FastMCP servers
+- lint-rules.html -- every lint rule id, severity and surface
+- replay.html -- the JSONL replay format and expect keys
+- comparison.html -- vs MCP Inspector, mcp-contract, mcptest, pytest-mcptest
+
+## Known limits (v0.2)
+
+- Legacy SSE client is single-session (no Last-Event-ID resumability).
+- anyOf/oneOf/allOf compositions are not diffed branch-by-branch.
+- Replay json_path is dotted lookup, not full JSONPath.

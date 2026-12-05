@@ -1,0 +1,38 @@
+# mcp-testbench hooks for pre-commit and prek.
+#
+# These hooks do not lint files -- they test a live MCP server, so they are
+# declared with pass_filenames: false and always_run: true, and the server
+# under test is supplied through `args` in YOUR .pre-commit-config.yaml:
+#
+#   - repo: https://github.com/mcp-testbench/mcp-testbench
+#     rev: v0.2.0
+#     hooks:
+#       - id: mcp-testbench-lint
+#         args: [--, python, my_server.py]
+#       - id: mcp-testbench-check
+#         args: [mcp-snapshot.json, --, python, my_server.py]
+#
+# For an HTTP server use args like: [--url, http://localhost:8000/mcp]
+# prek (https://github.com/j178/prek) reads this same file and the same
+# .pre-commit-config.yaml format -- no separate prek configuration exists.
+
+- id: mcp-testbench-lint
+  name: mcp-testbench lint
+  description: >-
+    Lint an MCP server's tools, prompts and resources with the
+    mcp-testbench 21-rule lint (exit 1 on errors).
+  entry: mcp-testbench lint
+  language: python
+  pass_filenames: false
+  always_run: true
+
+- id: mcp-testbench-check
+  name: mcp-testbench check (breaking changes)
+  description: >-
+    Compare an MCP server against a committed schema snapshot with
+    mcp-testbench; fails when a change breaks existing callers.
+    args must start with the snapshot path.
+  entry: mcp-testbench check
+  language: python
+  pass_filenames: false
+  always_run: true

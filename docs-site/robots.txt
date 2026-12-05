@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pypi.org/project/mcp-testbench/sitemap.xml

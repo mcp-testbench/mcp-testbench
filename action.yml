@@ -1,0 +1,152 @@
+name: "mcp-testbench"
+description: >-
+  Test an MCP (Model Context Protocol) server in CI with mcp-testbench:
+  schema snapshot checks with breaking-change detection, a 21-rule lint,
+  and recorded tool-call replay, over stdio or Streamable HTTP / SSE.
+author: "agentella"
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  server-command:
+    description: >-
+      Command that starts the MCP server over stdio, e.g.
+      "python my_server.py" or "npx -y @modelcontextprotocol/server-filesystem /tmp".
+      Give exactly one of server-command / url.
+    required: false
+    default: ""
+  url:
+    description: >-
+      URL of a running MCP server (Streamable HTTP, or legacy SSE with
+      sse: "true"). Give exactly one of server-command / url.
+    required: false
+    default: ""
+  sse:
+    description: 'Use the legacy SSE transport for url ("true" / "false").'
+    required: false
+    default: "false"
+  header:
+    description: >-
+      Extra HTTP header for url, e.g. "Authorization: Bearer X".
+      One header per line if several are needed.
+    required: false
+    default: ""
+  mode:
+    description: "What to run: check | lint | replay | snapshot"
+    required: false
+    default: "check"
+  snapshot-path:
+    description: "Snapshot file used by check mode, written by snapshot mode."
+    required: false
+    default: "mcp-snapshot.json"
+  calls-file:
+    description: "JSONL file of recorded tool calls used by replay mode."
+    required: false
+    default: "mcp-calls.jsonl"
+  python-version:
+    description: "Python version for actions/setup-python."
+    required: false
+    default: "3.12"
+  mcp-testbench-version:
+    description: >-
+      Version of mcp-testbench to install from PyPI, e.g. "0.2.0".
+      "latest" (or empty) installs the newest release.
+    required: false
+    default: "latest"
+  fail-on:
+    description: >-
+      When the step should fail the job. check mode: "breaking" (default)
+      fails on breaking changes. lint mode: "errors" (default) fails on
+      lint errors, "warnings" also fails on warnings (--strict).
+      replay mode: "failures" (default) fails if any replayed call fails.
+      "never" never fails the job (report only) in every mode.
+    required: false
+    default: ""
+
+outputs:
+  exit-code:
+    description: "Exit code of the mcp-testbench CLI run (before fail-on is applied)."
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install mcp-testbench
+      shell: bash
+      env:
+        MTB_VERSION: ${{ inputs.mcp-testbench-version }}
+      run: |
+        if [ -z "$MTB_VERSION" ] || [ "$MTB_VERSION" = "latest" ]; then
+          python -m pip install --upgrade mcp-testbench
+        else
+          python -m pip install --upgrade "mcp-testbench==$MTB_VERSION"
+        fi
+        mcp-testbench --help > /dev/null
+
+    - name: Run mcp-testbench
+      id: run
+      shell: bash
+      env:
+        MTB_SERVER_COMMAND: ${{ inputs.server-command }}
+        MTB_URL: ${{ inputs.url }}
+        MTB_SSE: ${{ inputs.sse }}
+        MTB_HEADER: ${{ inputs.header }}
+        MTB_MODE: ${{ inputs.mode }}
+        MTB_SNAPSHOT: ${{ inputs.snapshot-path }}
+        MTB_CALLS: ${{ inputs.calls-file }}
+        MTB_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        python - <<'PY'
+        import os, shlex, subprocess, sys
+
+        mode = (os.environ.get("MTB_MODE") or "check").strip().lower()
+        fail_on = (os.environ.get("MTB_FAIL_ON") or "").strip().lower()
+        if not fail_on:
+            fail_on = {"check": "breaking", "lint": "errors",
+                       "replay": "failures", "snapshot": "never"}[mode]
+
+        argv = ["mcp-testbench"]
+        if mode in ("check", "diff"):
+            argv += ["check", os.environ["MTB_SNAPSHOT"]]
+        elif mode == "lint":
+            argv += ["lint"]
+            if fail_on == "warnings":
+                argv += ["--strict"]
+        elif mode == "replay":
+            argv += ["replay", os.environ["MTB_CALLS"]]
+        elif mode == "snapshot":
+            argv += ["snapshot", "-o", os.environ["MTB_SNAPSHOT"]]
+        else:
+            print(f"unknown mode: {mode!r} (expected check|lint|replay|snapshot)")
+            sys.exit(2)
+
+        url = (os.environ.get("MTB_URL") or "").strip()
+        command = (os.environ.get("MTB_SERVER_COMMAND") or "").strip()
+        if bool(url) == bool(command):
+            print("give exactly one of the server-command / url inputs")
+            sys.exit(2)
+        if url:
+            argv += ["--url", url]
+            if (os.environ.get("MTB_SSE") or "").strip().lower() == "true":
+                argv += ["--sse"]
+            for line in (os.environ.get("MTB_HEADER") or "").splitlines():
+                if line.strip():
+                    argv += ["--header", line.strip()]
+        else:
+            argv += ["--"] + shlex.split(command)
+
+        print("+ " + " ".join(shlex.quote(a) for a in argv), flush=True)
+        code = subprocess.call(argv)
+        with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+            fh.write(f"exit-code={code}\n")
+        if code != 0 and fail_on != "never":
+            sys.exit(code)
+        if code != 0:
+            print(f"::warning::mcp-testbench exited {code}; fail-on=never, not failing the job")
+        PY

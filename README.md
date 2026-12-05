@@ -1,5 +1,8 @@
 # mcp-testbench
 
+[![PyPI](https://img.shields.io/badge/pypi-mcp--testbench-blue)](https://pypi.org/project/mcp-testbench/)
+[![MCP contract](https://img.shields.io/badge/MCP%20contract-tested%20with%20mcp--testbench-green)](https://pypi.org/project/mcp-testbench/)
+
 **The complete MCP server testing toolkit** -- MCP conformance and contract
 testing for Model Context Protocol servers, from a CLI or as a pytest plugin.
 
@@ -56,6 +59,80 @@ Or in pytest, with the built-in pytest plugin:
 def test_no_breaking_changes(mcp_schema, mcp_snapshot):
     mcp_snapshot(mcp_schema, "mcp-snapshot.json")  # writes on first run
 ```
+
+## Use in CI
+
+### GitHub Action
+
+This repository is itself a GitHub Action. Add it to your workflow and it
+installs mcp-testbench from PyPI and runs it against your server:
+
+```yaml
+name: mcp-testbench
+on: [pull_request]
+
+jobs:
+  mcp-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint the MCP server schema
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: lint                      # check | lint | replay | snapshot
+          server-command: "python my_server.py"
+          # or, for a running HTTP server:
+          # url: http://localhost:8000/mcp
+
+      - name: Fail on breaking schema changes
+        uses: mcp-testbench/mcp-testbench@v1
+        with:
+          mode: check
+          server-command: "python my_server.py"
+          snapshot-path: mcp-snapshot.json
+```
+
+Inputs: `server-command` **or** `url` (exactly one), `mode` (default
+`check`), `snapshot-path`, `calls-file` (replay mode), `python-version`,
+`mcp-testbench-version` (default `latest`), and `fail-on` -- `breaking`
+(check), `errors` / `warnings` (lint), `failures` (replay), or `never`
+(report only). A full worked example, including a replay step and an
+authenticated HTTP variant, is in
+[`examples/github-actions-mcp-testbench.yml`](examples/github-actions-mcp-testbench.yml).
+
+### pre-commit / prek hooks
+
+The hooks in [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml) test a
+*live* server, not files, so the server is supplied through `args` in your
+own config (the hooks run with `pass_filenames: false`):
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/mcp-testbench/mcp-testbench
+    rev: v0.2.0
+    hooks:
+      - id: mcp-testbench-lint
+        args: [--, python, my_server.py]
+      - id: mcp-testbench-check
+        args: [mcp-snapshot.json, --, python, my_server.py]
+        # for an HTTP server: args: [--url, http://localhost:8000/mcp]
+```
+
+[prek](https://github.com/j178/prek) reads the same hook definitions and
+the same `.pre-commit-config.yaml` format -- there is no separate prek
+configuration to maintain.
+
+### Badge
+
+Tested with mcp-testbench? Add the badge to your server’s README:
+
+```markdown
+[![MCP contract](https://img.shields.io/badge/MCP%20contract-tested%20with%20mcp--testbench-green)](https://pypi.org/project/mcp-testbench/)
+```
+
+[![MCP contract](https://img.shields.io/badge/MCP%20contract-tested%20with%20mcp--testbench-green)](https://pypi.org/project/mcp-testbench/)
 
 ## How it compares
 
