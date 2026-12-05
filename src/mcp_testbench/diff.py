@@ -40,6 +40,37 @@ constraints loosened non-breaking            breaking
 
 Prompt arguments are diffed with input direction. Resource ``mimeType``
 changes are breaking.
+
+Composition diff (anyOf / oneOf / allOf)
+----------------------------------------
+Composition keywords are diffed branch by branch. Branches are matched
+between old and new by a deterministic three-pass matcher (see
+``_match_branches``): exact resolved content, then a strong key (``$ref``
+target, then ``title``), then structural similarity. Matched branches are
+diffed recursively with this same engine, under a subject that names the
+branch, e.g. ``tool echo.input.anyOf[ref=Config].timeout``.
+
+A union branch (``anyOf`` / ``oneOf``) is a widening / narrowing of the
+value space, exactly like an enum, so severities reuse the enum rule:
+
+=====================  ======================  ======================
+composition change     input schema            output schema
+=====================  ======================  ======================
+anyOf/oneOf branch     breaking                non-breaking
+removed (narrowing)
+anyOf/oneOf branch     non-breaking            breaking
+added (widening)
+allOf subschema added  breaking                non-breaking
+(new constraint)
+allOf subschema        non-breaking            breaking
+removed (constraint
+dropped)
+=====================  ======================  ======================
+
+If no branch on one side matches any branch on the other and the branch
+sets differ, the composition is reported as a single breaking
+``composition-replaced`` finding instead of a pile of add/remove noise:
+nothing about the old value space can be proven to survive.
 """
 
 from __future__ import annotations
@@ -288,6 +319,248 @@ def _diff_schema_node(subject, old, new, changes, direction, root_old, root_new,
             f"{subject}[]", old["items"], new["items"], changes,
             direction, root_old, root_new, depth + 1,
         )
+
+    # composition keywords, branch by branch
+    _diff_composition(subject, old, new, changes, direction, root_old, root_new, depth)
+
+
+# -- composition (anyOf / oneOf / allOf) ------------------------------------
+
+_COMPOSITION_KEYWORDS = ("anyOf", "oneOf", "allOf")
+
+# Minimum structural-similarity score for the third matching pass. A
+# shared ``type`` alone scores 1.0; property overlap adds up to 2.0.
+BRANCH_MATCH_THRESHOLD = 1.0
+
+
+def _canonical(node):
+    import json
+
+    return json.dumps(node, sort_keys=True, default=str)
+
+
+def _branch_label(raw, resolved, index):
+    """Human label for a branch: its $ref target name, its title, or its
+    position -- used in subjects like ``anyOf[ref=Config]``."""
+    if isinstance(raw, dict) and isinstance(raw.get("$ref"), str):
+        return f"ref={raw['$ref'].rstrip('/').rsplit('/', 1)[-1]}"
+    if isinstance(resolved, dict) and resolved.get("title"):
+        return f"title={resolved['title']}"
+    return f"branch {index}"
+
+
+def _branch_similarity(old_b, new_b):
+    """Deterministic similarity between two resolved branch schemas.
+
+    Same ``type`` set: +1.0 (partial overlap +0.5). Property-name Dice
+    coefficient scaled by 2. Shared ``const`` / ``enum`` values add up to
+    +1. Otherwise (no properties, no type signal) fall back to the
+    fraction of shared top-level keywords.
+    """
+    if not isinstance(old_b, dict) or not isinstance(new_b, dict):
+        return 0.0
+    score = 0.0
+    old_t, new_t = _type_set(old_b), _type_set(new_b)
+    if old_t is not None and new_t is not None:
+        if old_t == new_t:
+            score += 1.0
+        elif old_t & new_t:
+            score += 0.5
+    old_p = set((old_b.get("properties") or {}).keys())
+    new_p = set((new_b.get("properties") or {}).keys())
+    if old_p or new_p:
+        union = old_p | new_p
+        if union:
+            score += 2.0 * len(old_p & new_p) / len(union)
+    old_e = old_b.get("enum") or ([old_b["const"]] if "const" in old_b else [])
+    new_e = new_b.get("enum") or ([new_b["const"]] if "const" in new_b else [])
+    if old_e and new_e:
+        shared = [v for v in old_e if v in new_e]
+        score += len(shared) / max(len(old_e), len(new_e))
+    if score == 0.0:
+        keys = (set(old_b) | set(new_b)) - {"title", "description"}
+        if keys:
+            score = len(set(old_b) & set(new_b)) / len(keys)
+    return score
+
+
+def _match_branches(old_raw, new_raw, old_res, new_res):
+    """Pair up branches of a composition list. Returns (pairs, removed,
+    added): index pairs, leftover old indices, leftover new indices.
+
+    Three deterministic passes, each branch used at most once:
+    1. identical resolved content (so pure reordering is silent);
+    2. a strong key -- the raw ``$ref`` string first, then ``title`` --
+       when it identifies exactly one unused branch on the other side;
+    3. structural similarity: candidate pairs at or above
+       ``BRANCH_MATCH_THRESHOLD``, taken greedily by descending score
+       (ties broken by old then new index).
+    """
+    used_old, used_new, pairs = set(), set(), []
+
+    def free_old():
+        return [i for i in range(len(old_res)) if i not in used_old]
+
+    def free_new():
+        return [j for j in range(len(new_res)) if j not in used_new]
+
+    for i in free_old():
+        canon = _canonical(old_res[i])
+        for j in free_new():
+            if _canonical(new_res[j]) == canon:
+                pairs.append((i, j))
+                used_old.add(i)
+                used_new.add(j)
+                break
+
+    def strong_key(raw, res, which):
+        if which == "ref":
+            if isinstance(raw, dict) and isinstance(raw.get("$ref"), str):
+                return raw["$ref"]
+            return None
+        if isinstance(res, dict) and res.get("title"):
+            return str(res["title"])
+        return None
+
+    for which in ("ref", "title"):
+        for i in free_old():
+            key = strong_key(old_raw[i], old_res[i], which)
+            if key is None:
+                continue
+            candidates = [
+                j
+                for j in free_new()
+                if strong_key(new_raw[j], new_res[j], which) == key
+            ]
+            if len(candidates) == 1:
+                j = candidates[0]
+                pairs.append((i, j))
+                used_old.add(i)
+                used_new.add(j)
+
+    scored = []
+    for i in free_old():
+        for j in free_new():
+            score = _branch_similarity(old_res[i], new_res[j])
+            if score >= BRANCH_MATCH_THRESHOLD:
+                scored.append((-score, i, j))
+    for _neg, i, j in sorted(scored):
+        if i not in used_old and j not in used_new:
+            pairs.append((i, j))
+            used_old.add(i)
+            used_new.add(j)
+
+    removed = [i for i in range(len(old_res)) if i not in used_old]
+    added = [j for j in range(len(new_res)) if j not in used_new]
+    return sorted(pairs), removed, added
+
+
+def _diff_composition(subject, old, new, changes, direction, root_old, root_new, depth):
+    for keyword in _COMPOSITION_KEYWORDS:
+        old_list = old.get(keyword)
+        new_list = new.get(keyword)
+        if not isinstance(old_list, list) and not isinstance(new_list, list):
+            continue
+        old_list = old_list if isinstance(old_list, list) else []
+        new_list = new_list if isinstance(new_list, list) else []
+        if not old_list and not new_list:
+            continue
+        # Compare the RESOLVED lists: identical raw $ref branches whose
+        # targets changed are a real change, not a fast-path skip.
+        old_res = [
+            _resolve(b, root_old)[0] if isinstance(b, dict) else b for b in old_list
+        ]
+        new_res = [
+            _resolve(b, root_new)[0] if isinstance(b, dict) else b for b in new_list
+        ]
+        if _canonical(old_res) == _canonical(new_res):
+            continue  # unchanged (order included)
+        comp_subject = f"{subject}.{keyword}"
+        if not old_list or not new_list:
+            changes.append(
+                Change(
+                    "breaking",
+                    "composition-replaced",
+                    comp_subject,
+                    f"{keyword} {'appeared' if not old_list else 'disappeared'}: "
+                    "the composition was replaced wholesale",
+                )
+            )
+            continue
+        _diff_branch_list(
+            comp_subject, keyword, old_list, new_list, old_res, new_res,
+            changes, direction, root_old, root_new, depth,
+        )
+
+
+def _diff_branch_list(subject, keyword, old_list, new_list, old_res, new_res,
+                      changes, direction, root_old, root_new, depth):
+    pairs, removed, added = _match_branches(old_list, new_list, old_res, new_res)
+
+    if not pairs:
+        # Nothing matched anything: report one wholesale replacement
+        # rather than silence or a pile of add/remove findings.
+        changes.append(
+            Change(
+                "breaking",
+                "composition-replaced",
+                subject,
+                f"no {keyword} branch from the old schema matches the new one",
+            )
+        )
+        return
+
+    for i, j in pairs:
+        label = _branch_label(old_list[i], old_res[i], i)
+        branch_subject = f"{subject}[{label}]"
+        old_ref = old_list[i].get("$ref") if isinstance(old_list[i], dict) else None
+        new_ref = new_list[j].get("$ref") if isinstance(new_list[j], dict) else None
+        if old_ref and new_ref and old_ref != new_ref:
+            changes.append(
+                Change(
+                    "routing",
+                    "composition-branch-ref-changed",
+                    branch_subject,
+                    f"{old_ref} -> {new_ref}",
+                )
+            )
+        if isinstance(old_res[i], dict) and isinstance(new_res[j], dict):
+            _diff_schema_node(
+                branch_subject, old_res[i], new_res[j], changes,
+                direction, root_old, root_new, depth + 1,
+            )
+        elif _canonical(old_res[i]) != _canonical(new_res[j]):
+            changes.append(
+                Change(
+                    "breaking",
+                    "composition-replaced",
+                    branch_subject,
+                    "branch is not an object schema and changed",
+                )
+            )
+
+    # Severity: a union branch added/removed widens/narrows the value
+    # space (the enum rule); an allOf subschema added/removed narrows /
+    # widens it (an intersection). Both reuse _sev_for_direction.
+    is_union = keyword in ("anyOf", "oneOf")
+    for i in removed:
+        label = _branch_label(old_list[i], old_res[i], i)
+        if is_union:
+            sev = _sev_for_direction(direction, widened=False)
+            kind = "composition-branch-removed"
+        else:
+            sev = _sev_for_direction(direction, widened=True)
+            kind = "composition-constraint-removed"
+        changes.append(Change(sev, kind, f"{subject}[{label}]"))
+    for j in added:
+        label = _branch_label(new_list[j], new_res[j], j)
+        if is_union:
+            sev = _sev_for_direction(direction, widened=True)
+            kind = "composition-branch-added"
+        else:
+            sev = _sev_for_direction(direction, widened=False)
+            kind = "composition-constraint-added"
+        changes.append(Change(sev, kind, f"{subject}[{label}]"))
 
 
 def _diff_schema(subject, old, new, changes, direction="input"):
