@@ -36,7 +36,7 @@ import urllib.parse
 import urllib.request
 
 PROTOCOL_VERSION = "2025-03-26"
-CLIENT_VERSION = "0.3.1"
+CLIENT_VERSION = "0.4.0"
 
 #: Default per-request timeout (seconds) for every transport.
 DEFAULT_TIMEOUT = 30

@@ -112,7 +112,7 @@ own config (the hooks run with `pass_filenames: false`):
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/mcp-testbench/mcp-testbench
-    rev: v0.3.1
+    rev: v0.4.0
     hooks:
       - id: mcp-testbench-lint
         args: [--, python, my_server.py]
@@ -142,10 +142,20 @@ Tested with mcp-testbench? Add the badge to your server’s README:
 | Recorded tool-call replay | **Yes** | No | No (read-only, never calls tools) | No | Roadmap only, not shipped |
 | Offline JSON definition mode | **Yes** | No | No | No | No |
 | Schema snapshot + breaking-change diff | Yes | No | Yes | Yes | No |
-| Lint rules | **22, across tools + prompts + resources** | None | None | 15, tools-first | None |
+| Lint rules | **22, across tools + prompts + resources** | None | None | 19, tools only (incl. annotation-correctness rules) | None |
 | Transports | stdio, Streamable HTTP, legacy SSE | stdio, Streamable HTTP, SSE | stdio | stdio, Streamable HTTP | stdio, Streamable HTTP, in-process |
 | pytest plugin | Yes | No (npm / Node UI) | No | Yes | Yes |
-| Runtime dependencies | **Zero (stdlib only)** | Node.js | -- | Zero | Requires the `mcp` SDK |
+| Runtime dependencies | **Zero (stdlib only)** | Node.js | mcp SDK + rich + typer | Zero | Requires the `mcp` SDK |
+| Runs as an MCP server (agents can call it) | **Yes (`mcp-testbench serve`)** | No | No | No | No |
+
+## Tested against real servers
+
+On 2026-12-05 mcp-testbench was run against all 7 official MCP reference
+servers (filesystem, memory, everything, sequential-thinking, fetch, git,
+time): 60 tools, 7 prompts and 9 resources inspected, with 0 lint errors
+and 110 warnings across the set -- the most frequent finding was
+`param-string-no-maxlength` (64 occurrences, on all 7 servers), and the
+`git` server declares no `outputSchema` on any of its 14 tools.
 
 ## Install from a local checkout (development)
 
@@ -219,8 +229,8 @@ v0.1 was behind the incumbents on three dimensions; v0.2 closes all three:
 | Incumbent advantage (v0.1 gap) | v0.2 fix |
 |---|---|
 | `mcptest` / `pytest-mcptest`: Streamable HTTP transport | **Streamable HTTP client** (plain JSON and SSE-framed responses, `Mcp-Session-Id` handling, custom headers) plus the **legacy SSE transport** (`SSEClient` / `--sse`) |
-| `mcp-contract`: deep, direction-aware diff (nested `$ref`, input vs output rules, annotation hints) | **Deep diff**: local `$ref` resolution, recursive nested diffing with dotted paths, direction-aware input/output rules, annotation-hint flips, title changes as cosmetic, enum / `additionalProperties` / constraint direction handling |
-| `mcptest`: 15-rule linter | **`lint` command with 22 rules** covering tools **and** prompts **and** resources (the incumbent's lint is tools-first), including tool-poisoning / instruction-injection patterns |
+| `mcp-contract`: deep, direction-aware diff (nested `$ref`, input vs output rules, annotation hints) | **Deep diff**: local `$ref` resolution, recursive nested diffing with dotted paths, direction-aware input/output rules, annotation-hint flips (classified as routing here; mcp-contract judges them against spec defaults and can call the dangerous direction breaking), title changes as cosmetic, enum / `additionalProperties` / constraint direction handling |
+| `mcptest`: 15-rule linter (19 as of their 0.3.0) | **`lint` command with 22 rules** covering tools **and** prompts **and** resources (the incumbent's lint is tools-first), including tool-poisoning / instruction-injection patterns |
 
 Plus: replay expectations now cover **structured content**
 (`expect.structured` deep-subset match, `expect.json_path` field equality),
@@ -399,20 +409,24 @@ mcp-testbench inspect --url http://127.0.0.1:8765/mcp-sse
 mcp-testbench lint --url http://127.0.0.1:8765/mcp
 ```
 
-## Scope of v0.3 / remaining limitations
+## Scope / remaining limitations
 
 - Server mode (v0.3): the safe tools are always on; the live tools are
   registered only with `serve --allow-live`, because they execute a
   user-supplied server command or connect to a user-supplied URL. The
   server speaks stdio only (no HTTP listener of its own).
 - Transports: stdio, Streamable HTTP, and legacy SSE are all implemented
-  and tested. The legacy SSE client is single-session and does not
-  implement resumability / `Last-Event-ID` reconnection.
+  and tested. The legacy SSE client supports resumability: it tracks
+  event ids and reconnects with `Last-Event-ID`, deduplicating replayed
+  events; the Streamable HTTP client recovers expired sessions by
+  re-initializing, and both HTTP transports take explicit timeouts.
 - Diffing covers tools (input + output schemas, deeply), prompts
   (arguments), and resources (description, name/title, mimeType).
-  Composition keywords (`anyOf` / `oneOf` / `allOf`) are not diffed
-  branch-by-branch; a change inside a composition branch that does not
-  alter the compared keywords above will not be reported.
+  Composition keywords (`anyOf` / `oneOf` / `allOf`) are diffed
+  branch-by-branch (new in v0.4): branches are matched across versions and
+  per-branch changes are reported with paths such as
+  `tool search.input.anyOf[ref=Config].timeout`, with direction-aware
+  breaking/non-breaking classification for branch added/removed.
 - Replay's structured assertions cover `structuredContent` (subset match
   and dotted-path equality); arbitrary JSONPath expressions are not
   supported -- `json_path` is dotted lookup only.

@@ -277,7 +277,7 @@ def test_server_json_structure():
 
     data = json.loads((REPO_ROOT / "server.json").read_text(encoding="utf-8"))
     assert data["name"] == "io.github.mcp-testbench/mcp-testbench"
-    assert data["version"] == mcp_testbench.__version__ == "0.3.1"
+    assert data["version"] == mcp_testbench.__version__ == "0.4.0"
     assert len(data["description"]) <= 100
     (package,) = data["packages"]
     assert package["registryType"] == "pypi"

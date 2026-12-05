@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP Testing Tools Compared -- mcp-testbench vs MCP Inspector, mcp-contract, mcptest, pytest-mcptest</title>
 <meta name="description" content="Comparison of MCP server testing tools: mcp-testbench vs the official MCP Inspector, mcp-contract, pytest-mcp-server (mcptest) and pytest-mcptest -- replay, offline mode, snapshot diffing, lint rules, transports, pytest plugins and dependencies, compared factually.">
+<meta property="og:title" content="MCP Testing Tools Compared -- mcp-testbench vs MCP Inspector, mcp-contract, mcptest, pytest-mcptest">
+<meta property="og:description" content="Comparison of MCP server testing tools: mcp-testbench vs the official MCP Inspector, mcp-contract, pytest-mcp-server (mcptest) and pytest-mcptest -- replay, offline mode, snapshot diffing, lint rules, transports, pytest plugins and dependencies, compared factually.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -38,10 +42,11 @@ PyPI: <a href="https://pypi.org/project/mcp-testbench/">pypi.org/project/mcp-tes
 <tr><td>Recorded tool-call replay</td><td><strong>Yes</strong></td><td>No</td><td>No (read-only, never calls tools)</td><td>No</td><td>Roadmap only, not shipped</td></tr>
 <tr><td>Offline JSON definition mode</td><td><strong>Yes</strong></td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
 <tr><td>Schema snapshot + breaking-change diff</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td></tr>
-<tr><td>Lint rules</td><td><strong>22, across tools + prompts + resources</strong></td><td>None</td><td>None</td><td>15, tools-first</td><td>None</td></tr>
+<tr><td>Lint rules</td><td><strong>22, across tools + prompts + resources</strong></td><td>None</td><td>None</td><td>19, tools only (incl. annotation-correctness rules)</td><td>None</td></tr>
 <tr><td>Transports</td><td>stdio, Streamable HTTP, legacy SSE</td><td>stdio, Streamable HTTP, SSE</td><td>stdio</td><td>stdio, Streamable HTTP</td><td>stdio, Streamable HTTP, in-process</td></tr>
 <tr><td>pytest plugin</td><td>Yes</td><td>No (npm / Node UI)</td><td>No</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Runtime dependencies</td><td><strong>Zero (stdlib only)</strong></td><td>Node.js</td><td>--</td><td>Zero</td><td>Requires the <code>mcp</code> SDK</td></tr>
+<tr><td>Runtime dependencies</td><td><strong>Zero (stdlib only)</strong></td><td>Node.js</td><td>mcp SDK + rich + typer</td><td>Zero</td><td>Requires the <code>mcp</code> SDK</td></tr>
+<tr><td>Runs as an MCP server (agents can call it)</td><td><strong>Yes (<code>mcp-testbench serve</code>)</strong></td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
 </table>
 
 <h2>Where each tool is the right choice</h2>
@@ -58,7 +63,7 @@ behavioural check; there is no pytest plugin and no offline definition
 mode, and prompts/resources are compared by presence (and prompt arguments)
 only.</p>
 <h3>mcptest (<code>pytest-mcp-server</code>)</h3>
-<p>A real pytest plugin with snapshots, breaking diff and a 15-rule lint,
+<p>A real pytest plugin with snapshots, breaking diff and a 19-rule lint (15 when first compared; 19 as of their 0.3.0),
 zero dependencies, stdio + Streamable HTTP. It has no replay, its lint and
 diff are tools-first (no lint rules for prompts/resources), and it has no
 offline definition input.</p>
