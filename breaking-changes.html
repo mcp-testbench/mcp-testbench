@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP Breaking Changes -- What Breaks an MCP Server's Callers | mcp-testbench</title>
 <meta name="description" content="What counts as a breaking change for an MCP server: removed tools, parameters that became required, narrowed types and enums, and why input and output schemas follow opposite rules -- the breaking-change classification used by mcp-testbench check.">
+<meta property="og:title" content="MCP Breaking Changes -- What Breaks an MCP Server&#x27;s Callers | mcp-testbench">
+<meta property="og:description" content="What counts as a breaking change for an MCP server: removed tools, parameters that became required, narrowed types and enums, and why input and output schemas follow opposite rules -- the breaking-change classification used by mcp-testbench check.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -72,11 +76,40 @@ any nesting depth, with local <code>$ref</code> pointers resolved.</p>
 <tr><td>tool title changed</td><td>cosmetic</td></tr>
 </table>
 
+<h2>Composition: anyOf / oneOf / allOf, branch by branch</h2>
+<p>Composition keywords are diffed branch by branch. Branches are matched
+between the old and new schema deterministically: first by identical
+resolved content, then by a strong key (the <code>$ref</code> target, then
+<code>title</code>), then by structural similarity (shared
+<code>type</code> and property names). Matched branches are diffed
+recursively with the same engine, under a subject that names the branch --
+e.g. <code>tool search.input.anyOf[ref=Config].timeout</code>. Pure
+reordering of branches is silent.</p>
+<p>A union branch is a widening or narrowing of the value space, exactly
+like an enum, and follows the same direction rule. An <code>allOf</code>
+branch is the opposite: adding one adds a constraint (narrows), removing
+one drops a constraint (widens).</p>
+<table>
+<tr><th>Composition change</th><th>Input schema</th><th>Output schema</th></tr>
+<tr><td><code>anyOf</code>/<code>oneOf</code> branch removed</td><td>breaking</td><td>non-breaking</td></tr>
+<tr><td><code>anyOf</code>/<code>oneOf</code> branch added</td><td>non-breaking</td><td>breaking</td></tr>
+<tr><td><code>allOf</code> subschema added (new constraint)</td><td>breaking</td><td>non-breaking</td></tr>
+<tr><td><code>allOf</code> subschema removed</td><td>non-breaking</td><td>breaking</td></tr>
+<tr><td>change inside a matched branch</td><td colspan="2">classified by the normal rules, reported at the branch path</td></tr>
+</table>
+<p>If no branch on one side matches any branch on the other and the sets
+differ, the composition is reported as a single breaking
+<code>composition-replaced</code> finding rather than silence or a pile of
+add/remove noise: nothing about the old value space can be proven to
+survive.</p>
+
 <h2>Known limits</h2>
-<p>Composition keywords (<code>anyOf</code> / <code>oneOf</code> /
-<code>allOf</code>) are not diffed branch-by-branch in v0.2; a change inside
-a composition branch that alters none of the compared keywords is not
-reported. Everything else -- tools, prompts and resources, input and output
+<p>Branch matching is structural, not semantic: two branches that are
+similar in shape but different in meaning can be matched and diffed
+against each other (their inner changes are still reported), and a
+wholesale rewrite of every branch surfaces as
+<code>composition-replaced</code> instead of per-branch detail.
+Everything else -- tools, prompts and resources, input and output
 schemas, nested objects and arrays -- is compared recursively.</p>
 
 </main>

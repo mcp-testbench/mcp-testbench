@@ -7,7 +7,7 @@
 
 Install: pip install mcp-testbench
 PyPI: https://pypi.org/project/mcp-testbench/
-Version documented here: 0.3.1. Requires Python >= 3.10.
+Version documented here: 0.4.0. Requires Python >= 3.10.
 
 ## When to use it
 
@@ -79,19 +79,17 @@ pre-commit / prek hooks: mcp-testbench-lint, mcp-testbench-check
 
 ## Docs
 
-- index.html -- overview and quickstart
-- testing-mcp-servers.html -- the testing workflow end to end
-- mcp-ci.html -- GitHub Action, hooks, exit codes
-- snapshot-testing.html -- schema snapshots and updating them
-- breaking-changes.html -- breaking-change classification, input vs output rules
-- fastmcp-testing.html -- contract-testing FastMCP servers
-- lint-rules.html -- every lint rule id, severity and surface
-- replay.html -- the JSONL replay format and expect keys
-- server-mode.html -- mcp-testbench as an MCP server: serve, safe tools, live tools
-- comparison.html -- vs MCP Inspector, mcp-contract, mcptest, pytest-mcptest
+- [Overview and quickstart](https://mcp-testbench.github.io/mcp-testbench/index.html): what mcp-testbench is, install, and the snapshot -> check -> replay workflow
+- [Testing MCP servers](https://mcp-testbench.github.io/mcp-testbench/testing-mcp-servers.html): how to test an MCP server end to end -- inspect, snapshot, lint, CI check, replay
+- [MCP CI](https://mcp-testbench.github.io/mcp-testbench/mcp-ci.html): GitHub Action, pre-commit/prek hooks, exit codes for MCP server tests in continuous integration
+- [Snapshot testing](https://mcp-testbench.github.io/mcp-testbench/snapshot-testing.html): schema snapshots for MCP servers and how to update them
+- [Breaking changes](https://mcp-testbench.github.io/mcp-testbench/breaking-changes.html): breaking-change classification for MCP schemas, input vs output rules
+- [FastMCP testing](https://mcp-testbench.github.io/mcp-testbench/fastmcp-testing.html): contract-testing FastMCP servers, complementing FastMCP's in-memory Client
+- [Lint rules](https://mcp-testbench.github.io/mcp-testbench/lint-rules.html): every MCP lint rule id, severity and surface (tools, prompts, resources)
+- [Tool-call replay](https://mcp-testbench.github.io/mcp-testbench/replay.html): the JSONL replay format and expect keys for recorded MCP tool calls
+- [Server mode](https://mcp-testbench.github.io/mcp-testbench/server-mode.html): mcp-testbench as an MCP server -- serve, the safe tools, and the opt-in live tools
+- [Comparison](https://mcp-testbench.github.io/mcp-testbench/comparison.html): mcp-testbench vs MCP Inspector, mcp-contract, mcptest and pytest-mcptest
 
-## Known limits (v0.3)
+## Known limits
 
-- Legacy SSE client is single-session (no Last-Event-ID resumability).
-- anyOf/oneOf/allOf compositions are not diffed branch-by-branch.
 - Replay json_path is dotted lookup, not full JSONPath.
